@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>linKer 1.0.0</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+  <style>
+    :root {
+      --bg-base: #09090b;
+      --bg-surface: #111114;
+      --bg-elevated: #18181c;
+      --bg-input: #0e0e11;
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-hover: rgba(255, 255, 255, 0.14);
+      --border-focus: rgba(255, 255, 255, 0.35);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #e4e4e7;
+      --accent-text: #09090b;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --away: #f59e0b;
+      --offline: #71717a;
+      --brand: #9b72e5;
+      --brand-glow: rgba(155, 114, 229, 0.22);
+      --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 테마 시스템 */
+    [data-theme="midnight"] {
+      --bg-base: #050811;
+      --bg-surface: #0b101d;
+      --bg-elevated: #121a2d;
+      --bg-input: #080c17;
+      --border-subtle: rgba(125, 165, 255, 0.1);
+    }
+    [data-theme="amoled"] {
+      --bg-base: #000000;
+      --bg-surface: #070709;
+      --bg-elevated: #101014;
+      --bg-input: #040406;
+    }
+    [data-theme="light"] {
+      --bg-base: #f4f4f6;
+      --bg-surface: #ffffff;
+      --bg-elevated: #ebebef;
+      --bg-input: #f8f8fa;
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --border-hover: rgba(0, 0, 0, 0.16);
+      --text-primary: #18181b;
+      --text-secondary: #3f3f46;
+      --text-muted: #71717a;
+      --accent: #18181b;
+      --accent-text: #ffffff;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0; padding: 0;
+      height: 100vh; height: 100dvh;
+      display: flex; flex-direction: column;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 0% 8%, var(--brand-glow), transparent 70%),
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 119, 198, 0.1), transparent);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow: hidden;
+      transition: background-color 0.35s var(--ease-io), color 0.35s var(--ease-io);
+    }
+
+    /* PC & 모바일 통합 미세 VFX */
+    @media (min-width: 0px) {
+      @keyframes ambientGlow {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.06); }
+      }
+      @keyframes msgPopIn {
+        0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .msg { animation: msgPopIn 0.24s var(--ease-spring); }
+      .btn-primary:hover, #send-btn:hover {
+        box-shadow: 0 0 18px var(--brand-glow);
+      }
+      .card { transition: border-color 0.25s ease, box-shadow 0.25s ease; }
+      .card:hover { border-color: var(--border-hover); box-shadow: 0 12px 32px -16px rgba(0,0,0,0.45); }
+    }
+
+    /* 시크릿 룸(시간제한/휘발성 방) 시각적 차별화 */
+    #chat-pane.secret-mode {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(245, 158, 11, 0.13), transparent 70%),
+        repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.018) 0px, rgba(245, 158, 11, 0.018) 10px, transparent 10px, transparent 20px);
+      border-left: 2px solid rgba(245, 158, 11, 0.35);
+    }
+    #chat-pane.secret-mode #chat-header {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(239, 68, 68, 0.08));
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    #chat-pane.secret-mode .msg {
+      border-color: rgba(245, 158, 11, 0.18);
+      background: rgba(245, 158, 11, 0.035);
+    }
+    .secret-notice-banner {
+      display: none; align-items: center; justify-content: center; gap: 8px;
+      padding: 6px 14px; font-size: 11.5px; font-weight: 600;
+      background: rgba(245, 158, 11, 0.12); color: #fbbf24;
+      border-bottom: 1px dashed rgba(245, 158, 11, 0.35);
+    }
+    #chat-pane.secret-mode .secret-notice-banner { display: flex; }
+
+    /* 스크린샷 감지 플래시 VFX */
+    @keyframes shutterFlash {
+      0% { opacity: 0; }
+      15% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    #screenshot-flash {
+      position: fixed; inset: 0; background: #fff; pointer-events: none;
+      opacity: 0; z-index: 9998;
+    }
+    #screenshot-flash.flash { animation: shutterFlash 0.45s ease-out; }
+
+    .sys-msg {
+      text-align: center; font-size: 11.5px; font-weight: 600;
+      color: #f87171; background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 999px; padding: 5px 14px; margin: 10px auto; width: fit-content; max-width: 90%;
+    }
+
+    #app-header {
+      height: 36px;
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 16px;
+      font-size: 12px; font-weight: 500; letter-spacing: 0.02em;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+    }
+    [data-theme="light"] #app-header { background: rgba(255, 255, 255, 0.85); }
+
+    .container {
+      flex: 1; display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      overflow: hidden; padding: 24px;
+    }
+    .container.app-mode {
+      padding: 0; flex-direction: row;
+      align-items: stretch; justify-content: flex-start;
+    }
+
+    .welcome-text { text-align: center; margin-bottom: 24px; }
+    .welcome-text .brand { display: block; font-size: 28px; font-weight: 700; letter-spacing: -0.04em; color: var(--text-primary); margin-bottom: 6px; }
+    .welcome-text .brand-sub { font-size: 13px; color: var(--text-muted); }
+
+    .auth-box {
+      background: var(--bg-surface); padding: 28px; border-radius: 12px;
+      width: 100%; max-width: 380px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+    }
+    .auth-box h2 { margin: 0 0 6px 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+
+    .input-group { margin-bottom: 14px; text-align: left; }
+    .input-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; }
+    .input-group input, .inline-input, .inline-select {
+      width: 100%; height: 38px; padding: 0 12px;
+      border-radius: 8px; border: 1px solid var(--border-subtle);
+      background: var(--bg-input); color: var(--text-primary);
+      font-size: 13px; font-family: inherit; outline: none;
+      transition: border-color 0.2s var(--ease-io), background 0.2s var(--ease-io);
+    }
+    .input-group input:focus, .inline-input:focus, .inline-select:focus { border-color: var(--brand); }
+
+    .remember-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px 0; font-size: 12px; color: var(--text-secondary); }
+    .remember-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; }
+    .remember-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--brand); cursor: pointer; }
+
+    .check-msg { font-size: 11.5px; margin-top: 5px; min-height: 15px; }
+    .check-ok { color: var(--success); }
+    .check-err { color: var(--danger); }
+
+    .rail-btn, .btn-pill, .btn-primary, .btn-sub, .btn-danger, .home-meta-item, .status-option, .icon-btn {
+      transform: scale(1) translateY(0);
+      transition: color 0.2s var(--ease-io), background 0.2s var(--ease-io), border-color 0.2s var(--ease-io), transform 0.38s var(--ease-spring), box-shadow 0.25s ease;
+    }
+    .rail-btn:active, .icon-btn:active { transform: scale(0.84) translateY(1px); transition: transform 0.08s; }
+    .btn-pill:active, .btn-primary:active, .btn-sub:active, .btn-danger:active { transform: scale(0.92); transition: transform 0.08s; }
+
+    .btn-primary {
+      width: 100%; height: 38px; background: var(--accent); color: var(--accent-text);
+      border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: inherit; margin-top: 8px;
+    }
+    .btn-sub {
+      height: 38px; padding: 0 12px; background: var(--bg-elevated); color: var(--text-primary);
+      border: 1px solid var(--border-subtle); border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; font-family: inherit; white-space: nowrap;
+    }
+    .btn-sub:hover { border-color: var(--border-hover); }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle);
+      color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--text-primary); }
+    .icon-btn.active-call { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
+    .icon-btn.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+    .icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .btn-pill {
+      height: 38px; padding: 0 16px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+      backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-primary); font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-danger {
+      height: 34px; padding: 0 14px; background: transparent; color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 12px; font-family: inherit;
+    }
+    .link-text { color: var(--text-primary); font-size: 12px; cursor: pointer; font-weight: 500; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.25); text-underline-offset: 3px; }
+    .auth-footer { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); text-align: center; }
+
+    #register-form, #find-pw-form, #app-shell { display: none; }
+
+    /* 앱 셸 */
+    #app-shell { width: 100%; height: 100%; flex-direction: row; padding: 14px; gap: 14px; align-items: stretch; position: relative; }
+    #nav-rail {
+      position: relative; align-self: center; width: 78px; border-radius: 30px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(16, 16, 20, 0.56) 50%, rgba(10, 10, 13, 0.72));
+      backdrop-filter: blur(18px) saturate(140%); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 42px -12px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 14px; flex-shrink: 0; z-index: 100;
+    }
+    #rail-indicator {
+      position: absolute; left: 11px; top: 0; width: 56px; height: 56px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+      border: 1px solid rgba(255, 255, 255, 0.18); pointer-events: none;
+      transform: translate3d(0, 0, 0); transition: transform 0.36s cubic-bezier(0.34, 1.25, 0.64, 1); z-index: 0;
+    }
+    .rail-group { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+    .rail-divider { width: 28px; height: 1px; background: rgba(255, 255, 255, 0.1); margin: -2px 0; }
+    .rail-btn {
+      position: relative; width: 56px; height: 56px; border-radius: 18px; border: 1px solid transparent;
+      background: transparent; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; cursor: pointer; font-family: inherit; font-size: 10.5px; font-weight: 500; flex-shrink: 0;
+    }
+    .rail-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .rail-btn:hover, .rail-btn.active { color: var(--text-primary); }
+    .rail-btn.report-rail-btn:hover { color: #f87171; }
+
+    .avatar-dot {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid var(--border-hover);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; position: relative; background-size: cover; background-position: center;
+    }
+    .avatar-dot::after {
+      content: ''; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px;
+      border-radius: 50%; background: var(--my-status-color, var(--success)); border: 2px solid #101014;
+    }
+    .profile-mode-badge {
+      position: absolute; top: 5px; right: 5px; width: 14px; height: 14px; border-radius: 50%;
+      background: #27272a; border: 1px solid rgba(255,255,255,0.28); color: #f4f4f5; font-size: 8px;
+      display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0.7); transition: 0.22s; pointer-events: none;
+    }
+    .rail-btn[data-tab="profile"].active .profile-mode-badge { opacity: 1; transform: scale(1); }
+
+    #app-content { flex: 1; display: flex; min-width: 0; overflow: hidden; background: rgba(17, 17, 20, 0.45); border: 1px solid var(--border-subtle); border-radius: 22px; }
+    [data-theme="light"] #app-content { background: rgba(255, 255, 255, 0.72); }
+    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .tab-view { display: none; width: 100%; height: 100%; padding: 30px 34px; overflow-y: auto; }
+    .tab-view.active { display: flex; flex-direction: column; animation: tabFadeIn 0.28s var(--ease-io); }
+    #tab-messages.active { padding: 0; flex-direction: row; overflow: hidden; }
+
+    .home-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .home-greeting { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 6px 0; }
+    .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px 0; }
+    .page-sub { font-size: 13px; color: var(--text-muted); margin: 0 0 22px 0; }
+
+    .home-meta-bar { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0 18px 0; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+    .home-meta-item { display: inline-flex; align-items: center; gap: 7px; height: 36px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); padding: 0 13px; border-radius: 999px; color: var(--text-secondary); font-size: 12.5px; cursor: pointer; }
+
+    .status-island { position: relative; background: rgba(18, 18, 22, 0.92); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; min-width: 170px; max-width: 340px; overflow: hidden; transition: 0.35s var(--ease-io); }
+    .status-island.expanded { width: 330px; max-width: 100%; border-color: var(--brand); }
+    .status-island-trigger { height: 36px; padding: 0 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; white-space: nowrap; color: #f4f4f5; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+    .status-dot.online { background: var(--success); }
+    .status-dot.away { background: var(--away); }
+    .status-dot.dnd { background: var(--danger); }
+    .status-dot.offline { background: var(--offline); }
+    .status-island-body { max-height: 0; opacity: 0; overflow: hidden; padding: 0 12px; transition: 0.32s var(--ease-io); }
+    .status-island.expanded .status-island-body { max-height: 240px; opacity: 1; padding: 8px 12px 12px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .status-options-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+    .status-option { height: 30px; border-radius: 10px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: #d4d4d8; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+    .status-option.active { background: rgba(255,255,255,0.14); color: #fff; border-color: var(--brand); }
+
+    .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 18px 20px; }
+    .list-box { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .list-item { background: var(--bg-input); padding: 12px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-subtle); gap: 10px; }
+    .empty-hint { color: var(--text-muted); font-size: 12.5px; text-align: center; padding: 24px 0; }
+
+    /* 배지 & 강조 */
+    .badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.02em; vertical-align: middle; margin-left: 4px; }
+    .badge-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .badge-owner { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge-secret { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-mod { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-verified { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+
+    .name-admin { color: #ef4444 !important; font-weight: 700 !important; text-shadow: 0 0 8px rgba(239, 68, 68, 0.25); }
+    .name-neon { color: #c084fc; }
+    .name-gold { color: #fbbf24; }
+    .name-mint { color: #34d399; }
+    .name-rose { color: #fb7185; }
+
+    .msg { position: relative; margin-bottom: 12px; padding: 8px 12px; border-radius: 12px; line-height: 1.5; font-size: 13.5px; word-break: break-word; transition: background 0.15s; border: 1px solid transparent; }
+    .msg:hover { background: rgba(255, 255, 255, 0.03); }
+    .msg.bubble-neon { border-color: rgba(155, 114, 229, 0.35); background: rgba(155, 114, 229, 0.05); }
+    .msg.bubble-gold { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.05); }
+    .msg.bubble-admin { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.06); }
+    .msg.bubble-mention { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.09); }
+
+    /* 인스타 단톡방 스타일 읽음 표시 */
+    .read-by-row { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 4px; font-size: 10.5px; color: var(--text-muted); }
+    .read-av {
+      width: 15px; height: 15px; border-radius: 50%; background: var(--bg-elevated);
+      border: 1px solid var(--brand); color: var(--text-primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 8.5px; font-weight: 700; background-size: cover; background-position: center;
+    }
+
+    .unread-badge { background: #ef4444; color: #fff; font-size: 10.5px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+    .unread-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: #f87171; font-size: 11px; font-weight: 600; }
+    .unread-divider::before, .unread-divider::after { content: ''; flex: 1; height: 1px; background: rgba(239, 68, 68, 0.45); }
+
+    /* 메시지 탭 */
+    #dm-sidebar { width: 250px; background: var(--bg-surface); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; padding: 14px; flex-shrink: 0; }
+    #dm-room-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+    .room-row { padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .room-row:hover { background: rgba(255,255,255,0.04); }
+    .room-row.active { background: var(--bg-elevated); border-color: var(--border-subtle); }
+    .room-row.is-secret { border-left: 3px solid #f59e0b; }
+    .room-row .r-name { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+    .room-row .r-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    #chat-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; transition: background 0.3s ease; }
+    #chat-pane.drag-over::after { content: '여기에 이미지나 파일을 놓으면 바로 전송됩니다'; position: absolute; inset: 10px; border: 2px dashed var(--brand); border-radius: 16px; background: rgba(9,9,11,0.82); color: var(--text-primary); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; z-index: 40; pointer-events: none; }
+    #chat-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); font-size: 13px; gap: 6px; padding: 20px; text-align: center; }
+    #chat-active { display: none; flex: 1; flex-direction: column; min-height: 0; }
+    #chat-header { height: 54px; padding: 0 16px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; background: var(--bg-surface); gap: 8px; }
+    #pinned-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; background: rgba(245, 158, 11, 0.1); border-bottom: 1px solid rgba(245, 158, 11, 0.25); font-size: 12px; color: #fcd34d; }
+    #msg-search-bar { display: none; align-items: center; gap: 8px; padding: 8px 16px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); }
+    #chat-body { flex: 1; display: flex; min-height: 0; }
+    #chat-messages-col { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+    #messages { flex: 1; overflow-y: auto; padding: 16px 20px; user-select: text; }
+
+    .msg strong { color: var(--text-primary); font-weight: 600; margin-right: 4px; }
+    .msg .time { font-size: 11px; color: var(--text-muted); margin-left: 6px; }
+    .msg-reply-quote { font-size: 11.5px; color: var(--text-muted); border-left: 2px solid var(--brand); padding-left: 8px; margin-bottom: 4px; cursor: pointer; }
+    .msg-actions { position: absolute; right: 8px; top: -12px; display: none; gap: 2px; background: #1e1e24; border: 1px solid var(--border-hover); border-radius: 8px; padding: 2px 4px; z-index: 5; }
+    .msg:hover .msg-actions { display: flex; }
+    .msg-act-btn { background: transparent; border: none; color: #d4d4d8; font-size: 11px; padding: 3px 6px; border-radius: 5px; cursor: pointer; }
+    .msg-act-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .msg-reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .reaction-chip { font-size: 11.5px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+    .reaction-chip.mine { border-color: var(--brand); background: rgba(155, 114, 229, 0.2); }
+    .mention-tag { background: rgba(155, 114, 229, 0.24); color: #d8b4fe; padding: 0 4px; border-radius: 4px; font-weight: 600; }
+    .auto-link { color: #60a5fa; text-decoration: underline; word-break: break-all; }
+    .link-preview-card { margin-top: 6px; max-width: 340px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-left: 3px solid var(--brand); border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+    .msg-img { max-width: 280px; max-height: 220px; border-radius: 10px; margin-top: 6px; border: 1px solid var(--border-subtle); display: block; cursor: zoom-in; }
+
+    #typing-indicator { min-height: 18px; padding: 2px 18px; font-size: 11.5px; color: var(--text-muted); font-style: italic; }
+    #reply-bar { display: none; align-items: center; justify-content: space-between; padding: 7px 16px; background: rgba(155, 114, 229, 0.12); border-top: 1px solid rgba(155, 114, 229, 0.3); font-size: 12px; color: var(--text-secondary); }
+    .chat-input-area { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface); align-items: center; }
+    #send-btn { width: 42px; height: 38px; border-radius: 10px; background: var(--brand); color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    #send-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    #room-side-info { width: 220px; border-left: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    #room-side-info h4 { margin: 0 0 8px 0; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .member-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; color: var(--text-secondary); padding: 4px 0; }
+    .member-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .invite-row { display: flex; justify-content: space-between; align-items: center; background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 6px 8px; border-radius: 7px; font-size: 12px; margin-bottom: 5px; }
+
+    /* 플로팅 음성 통화 바 */
+    #call-bar {
+      position: fixed; top: 48px; left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 12px;
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(20, 20, 26, 0.94); backdrop-filter: blur(18px);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65); z-index: 950; font-size: 12.5px; color: #f4f4f5;
+    }
+    #call-bar.show { display: flex; }
+    .call-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+
+    /* 프로필 & 친구 */
+    .friend-card { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .friend-info-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .friend-av { width: 44px; height: 44px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid var(--border-hover); display: flex; align-items: center; justify-content: center; font-weight: 700; position: relative; flex-shrink: 0; cursor: pointer; background-size: cover; background-position: center; }
+    .friend-av .av-status { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bg-input); }
+    .friend-av .av-status.online { background: var(--success); }
+    .friend-av .av-status.away { background: var(--away); }
+    .friend-av .av-status.dnd { background: var(--danger); }
+    .friend-av .av-status.offline { background: var(--offline); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 900; padding: 16px; }
+    .modal-backdrop.show { display: flex; }
+    .modal-card { width: 100%; max-width: 390px; background: var(--bg-surface); border: 1px solid var(--border-hover); border-radius: 20px; padding: 22px; max-height: 90vh; overflow-y: auto; }
+
+    #profile-card-view, #profile-menu-view { width: 100%; max-width: 480px; margin: 0 auto; }
+    .dc-profile-card { background: var(--bg-surface); border: 1px solid rgba(168,85,247,0.28); border-radius: 20px; overflow: hidden; }
+    .dc-banner { height: 120px; background: radial-gradient(ellipse 70% 90% at 30% 20%, rgba(168,85,247,0.45), transparent 70%), linear-gradient(135deg, #1b1026, #0d0d12); background-size: cover; background-position: center; }
+    .dc-body { padding: 0 20px 20px 20px; }
+    .dc-avatar-row { display: flex; align-items: flex-end; gap: 12px; margin-top: -40px; margin-bottom: 12px; }
+    .dc-avatar { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3b2a5a, #17171c); border: 5px solid var(--bg-surface); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; color: #fff; position: relative; background-size: cover; background-position: center; }
+    .dc-name { font-size: 20px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .dc-sub { font-size: 12.5px; color: var(--text-muted); margin: 2px 0 14px 0; }
+    .dc-section { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px 15px; margin-bottom: 10px; }
+    .dc-menu-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px; border-radius: 8px; font-size: 13.5px; cursor: pointer; }
+    .dc-menu-item:hover { background: rgba(255,255,255,0.05); }
+
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--brand); }
+
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; gap: 12px; }
+    .setting-row:last-child { border-bottom: none; }
+
+    #toast-msg {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(6px);
+      background: var(--bg-elevated); color: var(--text-primary); padding: 10px 18px; border-radius: 8px;
+      border: 1px solid var(--border-hover); font-size: 13px; z-index: 9999; opacity: 0; pointer-events: none; transition: 0.2s;
+    }
+    #toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 모바일 기존 레이아웃 유지 */
+    @media (max-width: 768px) {
+      #app-shell { flex-direction: column; padding: 10px; gap: 0; }
+      #app-content { border-radius: 20px; margin-bottom: 84px; }
+      .tab-view { padding: 20px 16px; }
+      #nav-rail {
+        position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+        width: calc(100% - 24px); max-width: 440px; height: 68px; flex-direction: row; justify-content: space-between; padding: 0 8px; gap: 0; border-radius: 26px;
+      }
+      .rail-group { flex-direction: row; justify-content: space-around; gap: 2px; width: auto; flex: 1; }
+      .rail-group:last-child { flex: 0 0 auto; }
+      .rail-divider { width: 1px; height: 26px; margin: 0 3px; }
+      .rail-btn { width: 46px; height: 50px; border-radius: 14px; font-size: 9.5px; }
+      #rail-indicator { top: 9px; left: 0; width: 46px; height: 50px; border-radius: 14px; }
+      #toast-msg { bottom: 94px; }
+      #tab-messages.active { flex-direction: column; }
+      #dm-sidebar { width: 100%; max-height: 150px; border-right: none; border-bottom: 1px solid var(--border-subtle); padding: 10px; }
+      #room-side-info { display: none; }
+      .desktop-only { display: none !important; }
+    }
+    body.is-mobile .desktop-only { display: none !important; }
+
+    /* linKer 1.0.0: VFX 제어 & 시크릿 모드 시각 차별화 (PC · 모바일 통합) */
+    body.vfx-off::before,
+    body.vfx-off::after,
+    body.vfx-off .msg {
+      animation: none !important;
+    }
+    body.vfx-off .btn-primary:hover,
+    body.vfx-off #send-btn:hover,
+    body.vfx-off .card:hover {
+      box-shadow: none !important;
+    }
+    #chat-pane.secret-mode::after {
+      content: "SECRET MODE";
+      position: absolute;
+      bottom: 72px;
+      right: 20px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: rgba(245, 158, 11, 0.25);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .vfx-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    .vfx-ctrl-row input[type="range"] {
+      width: 145px;
+      accent-color: var(--brand, #9b72e5);
+    }
+
+
+    /* linKer 1.0.0 v3: 화이트모드 리퀴드 글라스 툴바 & 프로필 아바타 z-index 수정 */
+    .dc-avatar { z-index: 2; }
+    .dc-banner { position: relative; z-index: 1; }
+    .dc-body { position: relative; z-index: 2; }
+
+    [data-theme="light"] #nav-rail {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(242, 244, 250, 0.56) 52%, rgba(235, 238, 246, 0.68)) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.85) !important;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+        0 18px 40px -12px rgba(15, 23, 42, 0.16),
+        0 4px 12px -4px rgba(15, 23, 42, 0.08) !important;
+    }
+    [data-theme="light"] #rail-indicator {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(240, 242, 252, 0.78)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.98) !important;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 6px 16px -4px rgba(15, 23, 42, 0.14),
+        0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+    }
+    [data-theme="light"] .rail-btn {
+      color: #64748b !important;
+    }
+    [data-theme="light"] .rail-btn:hover,
+    [data-theme="light"] .rail-btn.active {
+      color: #0f172a !important;
+    }
+    [data-theme="light"] .rail-divider {
+      background: rgba(15, 23, 42, 0.12) !important;
+    }
+    [data-theme="light"] #app-content {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(246, 247, 252, 0.56)) !important;
+      backdrop-filter: blur(22px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 36px -14px rgba(15, 23, 42, 0.1) !important;
+    }
+    [data-theme="light"] .card,
+    [data-theme="light"] .dc-profile-card {
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(18px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.92) !important;
+      box-shadow: inset 0 1px 0 #ffffff, 0 10px 28px -12px rgba(15, 23, 42, 0.08) !important;
+    }
+    [data-theme="light"] .list-item,
+    [data-theme="light"] .friend-card,
+    [data-theme="light"] .dc-section {
+      background: rgba(255, 255, 255, 0.58) !important;
+      border: 1px solid rgba(15, 23, 42, 0.07) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    }
+    [data-theme="light"] .avatar-dot::after {
+      border-color: #ffffff !important;
+    }
+    [data-theme="light"] .home-meta-item,
+    [data-theme="light"] .status-island {
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(14px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      color: #1e293b !important;
+    }
+    [data-theme="light"] .status-island-trigger {
+      color: #0f172a !important;
+    }
+    [data-theme="light"] .icon-btn,
+    [data-theme="light"] .btn-sub {
+      background: rgba(255, 255, 255, 0.78) !important;
+      border: 1px solid rgba(15, 23, 42, 0.1) !important;
+      color: #1e293b !important;
+    }
+    [data-theme="light"] .back-icon-btn {
+      background: rgba(255, 255, 255, 0.82) !important;
+      border: 1px solid rgba(15, 23, 42, 0.1) !important;
+      color: #0f172a !important;
+    }
+    .back-icon-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; line-height: 1;
+      cursor: pointer; transition: transform 0.15s, background 0.2s;
+    }
+    .back-icon-btn:hover { background: rgba(255, 255, 255, 0.16); transform: translateX(-1px); }
+    .back-icon-btn:active { transform: scale(0.9); }
+
+    /* 친구 요청 배지 */
+    .req-badge {
+      background: var(--brand); color: #fff; font-size: 10.5px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px; margin-left: 6px;
+    }
+
+  </style>
+</head>
+<body>
+  <div id="screenshot-flash"></div>
+  <div id="app-header">linKer 1.0.0</div>
+
+  <!-- 플로팅 음성 통화 바 -->
+  <div id="call-bar">
+    <span class="call-pulse"></span>
+    <span id="call-status-text">통화 연결 중...</span>
+    <button class="icon-btn" id="btn-mute-mic" onclick="toggleMuteMic()" title="마이크 음소거">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="icon-btn danger" onclick="endVoiceCall()" title="통화 종료">
+      <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+    </button>
+  </div>
+  <audio id="remote-audio" autoplay playsinline></audio>
+
+  <div class="container" id="main-container">
+    <div class="welcome-text" id="welcome-title">
+      <span class="brand">linKer</span>
+      <span class="brand-sub">간결하고 빠른 팀 & 친구 커뮤니케이션 · linKer 1.0.0</span>
+    </div>
+
+    <!-- 로그인 -->
+    <div id="login-form" class="auth-box">
+      <h2>로그인</h2>
+      <div class="subtitle">계정 정보를 입력해 워크스페이스에 입장하세요.</div>
+      <div class="input-group"><label>이메일</label><input type="email" id="login-email" placeholder="name@example.com"></div>
+      <div class="input-group">
+        <label>비밀번호</label>
+        <input type="password" id="login-pw" placeholder="비밀번호 입력" onkeypress="if(event.key==='Enter') tryLogin()">
+      </div>
+      <div class="remember-row">
+        <label><input type="checkbox" id="login-remember" checked> 로그인 상태 유지</label>
+        <span class="link-text" style="color:var(--text-muted);" onclick="showForm('find-pw-form')">비밀번호 찾기</span>
+      </div>
+      <button class="btn-primary" onclick="tryLogin()">계속하기</button>
+      <div class="auth-footer">처음이신가요? <span class="link-text" onclick="showForm('register-form')">계정 만들기</span></div>
+    </div>
+
+    <!-- 회원가입 -->
+    <div id="register-form" class="auth-box">
+      <h2>계정 만들기</h2>
+      <div class="subtitle">이메일과 닉네임 중복 확인 후 가입을 진행합니다.</div>
+      <div class="input-group">
+        <label>이메일</label>
+        <div class="input-row"><input type="email" id="reg-email" placeholder="name@example.com" oninput="resetCheck('email')"><button type="button" class="btn-sub" onclick="checkEmailDup()">중복 확인</button></div>
+        <div id="email-check-msg" class="check-msg"></div>
+      </div>
+      <div class="input-group">
+        <label>닉네임</label>
+        <div class="input-row"><input type="text" id="reg-nickname" placeholder="2자 이상 입력" oninput="resetCheck('nickname')"><button type="button" class="btn-sub" onclick="checkNicknameDup()">중복 확인</button></div>
+        <div id="nickname-check-msg" class="check-msg"></div>
+      </div>
+      <div class="input-group"><label>비밀번호</label><input type="password" id="reg-pw" placeholder="6자 이상 입력"></div>
+      <div class="input-group"><label>비밀번호 확인</label><input type="password" id="reg-pw-confirm" placeholder="비밀번호 다시 입력"></div>
+      <button class="btn-primary" onclick="completeRegister()">가입 및 인증 메일 받기</button>
+      <div class="auth-footer">이미 계정이 있으신가요? <span class="link-text" onclick="showForm('login-form')">로그인</span></div>
+    </div>
+
+    <!-- 비밀번호 찾기 -->
+    <div id="find-pw-form" class="auth-box">
+      <h2>비밀번호 재설정</h2>
+      <div class="subtitle">가입한 이메일로 재설정 링크를 보내드립니다.</div>
+      <div class="input-group"><label>이메일</label><input type="email" id="find-email" placeholder="name@example.com"></div>
+      <button class="btn-primary" onclick="sendResetMail()">재설정 메일 보내기</button>
+      <div class="auth-footer"><span class="link-text" onclick="showForm('login-form')">로그인 화면으로 돌아가기</span></div>
+    </div>
+
+    <!-- 앱 셸 -->
+    <div id="app-shell">
+      <nav id="nav-rail">
+        <div id="rail-indicator"></div>
+        <div class="rail-group">
+          <button class="rail-btn" data-tab="search" onclick="switchTab('search')" title="검색">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <span>검색</span>
+          </button>
+          <button class="rail-btn active" data-tab="home" onclick="switchTab('home')" title="홈">
+            <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+            <span>홈</span>
+          </button>
+          <button class="rail-btn" data-tab="messages" id="rail-msg-btn" onclick="handleMsgClick()" title="메시지 ↔ 친구 전환">
+            <svg id="rail-msg-icon" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+            <span id="rail-msg-label">메시지</span>
+          </button>
+          <button class="rail-btn" data-tab="profile" id="rail-profile-btn" onclick="handleProfileClick()" title="프로필">
+            <span class="profile-mode-badge" id="profile-mode-badge">✎</span>
+            <div class="avatar-dot" id="rail-avatar">U</div>
+            <span id="rail-profile-label">프로필</span>
+          </button>
+        </div>
+        <div class="rail-divider"></div>
+        <div class="rail-group">
+          <button class="rail-btn" data-tab="settings" onclick="switchTab('settings')" title="설정">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>설정</span>
+          </button>
+          <button class="rail-btn report-rail-btn" data-tab="report" onclick="openReportModal('앱/버그 신고')" title="신고">
+            <svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            <span>신고</span>
+          </button>
+        </div>
+      </nav>
+
+      <main id="app-content">
+        <!-- 검색 -->
+        <section id="tab-search" class="tab-view">
+          <h1 class="page-title">검색</h1>
+          <p class="page-sub">닉네임으로 친구를 찾고 추천 친구를 추가해 보세요.</p>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="input-row">
+              <input type="text" id="search-friend-input" class="inline-input" placeholder="친구 닉네임 검색..." oninput="searchUsersLive()">
+              <button class="btn-sub" onclick="searchUsersLive()">검색</button>
+            </div>
+            <div id="search-results" class="list-box"></div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div style="font-size:13px; font-weight:600;">추천 친구</div>
+            <div id="recommended-friends" class="list-box"><div class="empty-hint">불러오는 중...</div></div>
+          </div>
+        </section>
+
+        <!-- 홈 -->
+        <section id="tab-home" class="tab-view active">
+          <div class="home-header">
+            <div>
+              <h1 class="home-greeting" id="home-greeting">안녕하세요</h1>
+              <p class="page-sub" style="margin:0;">오늘도 linKer에서 편하게 대화를 시작해 보세요.</p>
+            </div>
+            <button class="btn-pill" onclick="openCreateRoomModal()">+ 새 채팅방</button>
+          </div>
+          <div class="home-meta-bar">
+            <div class="status-island" id="status-island">
+              <div class="status-island-trigger" onclick="toggleStatusIsland(event)">
+                <span class="status-dot online" id="my-status-dot"></span>
+                <span id="my-status-label" style="font-weight:600;">온라인</span>
+                <span id="my-status-msg-preview" style="color:var(--text-muted); font-size:12px;">· 한 줄 소개 설정</span>
+              </div>
+              <div class="status-island-body">
+                <div class="status-options-row">
+                  <button class="status-option active" data-status="online" onclick="setMyStatus('online')"><span class="status-dot online"></span> 온라인</button>
+                  <button class="status-option" data-status="away" onclick="setMyStatus('away')"><span class="status-dot away"></span> 자리 비움</button>
+                  <button class="status-option" data-status="dnd" onclick="setMyStatus('dnd')"><span class="status-dot dnd"></span> 방해 금지</button>
+                  <button class="status-option" data-status="offline" onclick="setMyStatus('offline')"><span class="status-dot offline"></span> 오프라인</button>
+                </div>
+                <div class="input-row">
+                  <input type="text" id="my-status-input" class="inline-input" style="height:32px; font-size:12px;" placeholder="상태 메시지(한 줄 소개)..." onkeypress="if(event.key==='Enter') saveMyStatusMessage()">
+                  <button class="btn-sub" style="height:32px; padding:0 10px;" onclick="saveMyStatusMessage()">저장</button>
+                </div>
+              </div>
+            </div>
+            <button class="home-meta-item" onclick="switchTab('search')">친구 찾기</button>
+            <button class="home-meta-item" onclick="switchTab('profile')">프로필 꾸미기</button>
+          </div>
+          <div class="card" style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; font-weight:600;">최근 채팅방</span>
+              <span class="link-text" style="color:var(--text-muted);" onclick="switchTab('messages')">전체 보기</span>
+            </div>
+            <div id="home-room-list" class="list-box"><div class="empty-hint">아직 참여한 채팅방이 없습니다.</div></div>
+          </div>
+        </section>
+
+        <!-- 메시지 -->
+        <section id="tab-messages" class="tab-view">
+          <div id="dm-sidebar">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0; font-size:14px;">메시지</h3>
+              <button class="btn-sub" style="height:26px; padding:0 8px; font-size:11px;" onclick="openCreateRoomModal()">+ 새 방</button>
+            </div>
+            <div id="dm-room-list"><div class="empty-hint">채팅방이 없습니다.</div></div>
+          </div>
+
+          <div id="chat-pane">
+            <div id="chat-empty">
+              <strong style="color:var(--text-secondary); font-size:14px;">대화방을 선택하세요</strong>
+              <span>채팅방을 고르거나 새로 만들 수 있습니다.</span>
+            </div>
+            <div id="chat-active">
+              <div id="chat-header">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <span id="chat-room-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"># 채팅방</span>
+                  <span style="font-size:11.5px; color:var(--text-muted); font-weight:400;" id="chat-room-count">0명</span>
+                  <span id="chat-expire-badge" class="badge badge-secret" style="display:none;"></span>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <button class="icon-btn" onclick="toggleSearchBar()" title="메시지 키워드 검색">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                  </button>
+                  <button class="icon-btn" onclick="openNotifSettingsModal()" title="채팅방 알림 설정">
+                    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  </button>
+                  <button class="icon-btn" id="btn-start-call" onclick="startOrJoinVoiceCall()" title="음성 통화 시작/참여">
+                    <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  </button>
+                  <button class="icon-btn danger" onclick="leaveCurrentRoom()" title="방 나가기">
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="secret-notice-banner">
+                ⏳ 시크릿 룸 · 지정 시간 뒤 자동으로 사라지며 스크린샷 감지 시 채팅방에 알림이 전송됩니다.
+              </div>
+              <div id="pinned-bar">
+                <span id="pinned-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📌 공지사항</span>
+                <button class="msg-act-btn" id="unpin-btn" onclick="unpinMessage()" style="display:none;">해제</button>
+              </div>
+              <div id="msg-search-bar">
+                <input type="text" id="msg-search-input" class="inline-input" style="height:32px;" placeholder="메시지 키워드 검색..." oninput="renderFilteredMessages()">
+                <button class="btn-sub" style="height:32px;" onclick="toggleSearchBar()">닫기</button>
+              </div>
+              <div id="chat-body">
+                <div id="chat-messages-col">
+                  <div id="messages"></div>
+                  <div id="typing-indicator"></div>
+                  <div id="reply-bar">
+                    <span id="reply-bar-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">답장 중</span>
+                    <button class="msg-act-btn" onclick="cancelReply()">✕</button>
+                  </div>
+                  <div class="chat-input-area">
+                    <input type="file" id="chat-file-input" style="display:none;" accept="image/*,*/*" onchange="handleFileSelect(event)">
+                    <button class="icon-btn" onclick="document.getElementById('chat-file-input').click()" title="이미지/파일 첨부">
+                      <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    </button>
+                    <input type="text" id="msg-input" class="inline-input" placeholder="메시지 입력 (@닉네임 멘션, URL 자동 링크)..." oninput="notifyTyping()" onkeypress="if(event.key==='Enter') sendMsg()">
+                    <button id="send-btn" onclick="sendMsg()" title="전송 (Enter)">
+                      <svg viewBox="0 0 24 24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <aside id="room-side-info">
+                  <div>
+                    <h4>참여 멤버</h4>
+                    <div id="room-members"></div>
+                  </div>
+                  <div>
+                    <h4>친구 초대</h4>
+                    <div id="invite-friend-list"></div>
+                  </div>
+                  <button class="btn-danger" style="width:100%; margin-top:auto;" onclick="leaveCurrentRoom()">방 나가기</button>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 친구 목록 -->
+        <section id="tab-friends" class="tab-view">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+            <button class="back-icon-btn" onclick="switchTab('messages')" title="메시지로 돌아가기" aria-label="뒤로 가기">&lt;</button>
+            <h1 class="page-title" style="margin:0;">친구 목록</h1>
+          </div>
+          <p class="page-sub">받은 친구 요청을 수락하거나 친구 관리(DM·삭제·차단)를 할 수 있습니다.</p>
+          <div class="card" id="friend-requests-card" style="margin-bottom:14px; display:none;">
+            <div style="font-size:13px; font-weight:700; display:flex; align-items:center;">받은 친구 요청 <span class="req-badge" id="friend-req-count">0</span></div>
+            <div id="friend-requests-list" class="list-box"></div>
+          </div>
+          <div class="card" style="flex:1;"><div id="friends-list-container" class="list-box"><div class="empty-hint">추가된 친구가 없습니다.</div></div></div>
+        </section>
+
+        <!-- 프로필 꾸미기 -->
+        <section id="tab-profile" class="tab-view">
+          <div id="profile-card-view">
+            <div class="dc-profile-card">
+              <div class="dc-banner" id="dc-banner-preview"></div>
+              <div class="dc-body">
+                <div class="dc-avatar-row"><div class="dc-avatar" id="dc-avatar-text">U</div></div>
+                <div class="dc-name" id="dc-display-name">사용자</div>
+                <div class="dc-sub" id="dc-email">email@example.com</div>
+                <div class="dc-section" id="dc-status-bio" style="font-size:13px; color:var(--text-secondary);">상태 메시지 없음</div>
+                <div class="dc-section"><div style="font-size:12px; color:var(--text-muted);">내 채팅방 <span id="dc-stat-rooms">0</span>개 · 친구 <span id="dc-stat-friends">0</span>명</div></div>
+                <div style="text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:10px;">프로필 아이콘을 한 번 더 누르면 꾸미기 메뉴가 열립니다.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="profile-menu-view" style="display:none;">
+            <div class="dc-profile-card" style="padding:18px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span style="font-size:15px; font-weight:700;">프로필 꾸미기 & 설정</span>
+                <span class="link-text" style="color:var(--text-muted);" onclick="setProfileMode('card')">카드로 보기</span>
+              </div>
+              <div class="dc-section">
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">프로필 사진 (업로드 / 기본)</div>
+                <div class="input-row">
+                  <input type="file" id="avatar-upload-input" accept="image/*" style="display:none;" onchange="uploadProfileImage(event,'avatar')">
+                  <button class="btn-sub" onclick="document.getElementById('avatar-upload-input').click()">사진 업로드</button>
+                  <button class="btn-danger" style="height:38px;" onclick="resetProfileImage('avatar')">기본 아바타</button>
+                </div>
+              </div>
+              <div class="dc-section">
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">프로필 배너 (그라데이션 / 이미지)</div>
+                <div class="color-swatches" style="margin-bottom:8px;">
+                  <div class="swatch" style="background:linear-gradient(135deg,#9b72e5,#1e1b4b)" onclick="setBannerPreset('linear-gradient(135deg,#9b72e5,#1e1b4b)')"></div>
+                  <div class="swatch" style="background:linear-gradient(135deg,#ec4899,#3b0764)" onclick="setBannerPreset('linear-gradient(135deg,#ec4899,#3b0764)')"></div>
+                  <div class="swatch" style="background:linear-gradient(135deg,#0ea5e9,#0f172a)" onclick="setBannerPreset('linear-gradient(135deg,#0ea5e9,#0f172a)')"></div>
+                  <div class="swatch" style="background:linear-gradient(135deg,#10b981,#064e3b)" onclick="setBannerPreset('linear-gradient(135deg,#10b981,#064e3b)')"></div>
+                  <div class="swatch" style="background:linear-gradient(135deg,#f59e0b,#451a03)" onclick="setBannerPreset('linear-gradient(135deg,#f59e0b,#451a03)')"></div>
+                </div>
+                <input type="file" id="banner-upload-input" accept="image/*" style="display:none;" onchange="uploadProfileImage(event,'banner')">
+                <button class="btn-sub" style="width:100%;" onclick="document.getElementById('banner-upload-input').click()">배너 이미지 업로드</button>
+              </div>
+              <div class="dc-section">
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">닉네임 색상 / 말풍선 테두리 테마</div>
+                <div class="input-row">
+                  <select id="profile-nick-color" class="inline-select" onchange="saveProfileTheme()">
+                    <option value="default">기본 화이트</option>
+                    <option value="neon">보라 네온 (linKer 기본)</option>
+                    <option value="gold">골드</option>
+                    <option value="mint">민트</option>
+                    <option value="rose">로즈</option>
+                  </select>
+                  <select id="profile-bubble-theme" class="inline-select" onchange="saveProfileTheme()">
+                    <option value="default">말풍선: 기본</option>
+                    <option value="neon">말풍선: 보라 네온</option>
+                    <option value="gold">말풍선: 골드</option>
+                  </select>
+                </div>
+              </div>
+              <div class="dc-section">
+                <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">닉네임 / 한 줄 소개</div>
+                <div class="input-row" style="margin-bottom:8px;"><input type="text" id="profile-edit-nick" class="inline-input" placeholder="새 닉네임"><button class="btn-sub" onclick="updateNickname()">저장</button></div>
+                <div class="input-row"><input type="text" id="profile-edit-bio" class="inline-input" placeholder="상태 메시지(한 줄 소개)"><button class="btn-sub" onclick="saveProfileBio()">저장</button></div>
+              </div>
+              <div class="dc-section" style="padding:4px 8px;">
+                <div class="dc-menu-item" onclick="copyUid()"><span>내 UID 복사</span><span style="color:var(--text-muted); font-size:11px;" id="profile-uid-short">복사</span></div>
+                <div class="dc-menu-item" style="color:#f87171;" onclick="doLogout()"><span>로그아웃</span><span>›</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 설정 (테마 & 퍼스널 컬러) -->
+        <section id="tab-settings" class="tab-view">
+          <h1 class="page-title">설정</h1>
+          <p class="page-sub">테마, 퍼스널 컬러 및 계정 관리</p>
+          <div class="card" style="max-width:540px;">
+            <div class="setting-row">
+              <div>
+                <div style="font-weight:600;">화면 테마</div>
+                <div style="font-size:12px; color:var(--text-muted);">PC · 모바일 공통 테마 선택</div>
+              </div>
+              <select id="app-theme-select" class="inline-select" style="width:160px;" onchange="setAppTheme(this.value)">
+                <option value="dark">다크 (기본)</option>
+                <option value="midnight">미드나잇 블루</option>
+                <option value="amoled">AMOLED 블랙</option>
+                <option value="light">라이트</option>
+              </select>
+            </div>
+            <div class="setting-row" style="flex-direction:column; align-items:flex-start;">
+              <div style="font-weight:600; margin-bottom:4px;">퍼스널 컬러 (앱 강조 색상)</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">배경 글로우와 버튼·강조 포인트를 원하는 색으로 바꿉니다.</div>
+              <div class="color-swatches" id="personal-color-swatches">
+                <div class="swatch" data-color="#9b72e5" style="background:#9b72e5" onclick="setPersonalColor('#9b72e5')"></div>
+                <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" onclick="setPersonalColor('#3b82f6')"></div>
+                <div class="swatch" data-color="#10b981" style="background:#10b981" onclick="setPersonalColor('#10b981')"></div>
+                <div class="swatch" data-color="#f43f5e" style="background:#f43f5e" onclick="setPersonalColor('#f43f5e')"></div>
+                <div class="swatch" data-color="#f59e0b" style="background:#f59e0b" onclick="setPersonalColor('#f59e0b')"></div>
+                <div class="swatch" data-color="#06b6d4" style="background:#06b6d4" onclick="setPersonalColor('#06b6d4')"></div>
+              </div>
+            </div>
+            <div class="setting-row"><div><div style="font-weight:500;">앱 버전</div><div style="font-size:12px; color:var(--text-muted);">linKer 클라이언트</div></div><span style="font-size:12px; color:var(--text-secondary);">linKer 1.0.0</span></div>
+            <div class="setting-row" id="linker-vfx-settings" style="flex-direction:column; align-items:stretch; gap:6px;">
+              <div style="font-weight:700; font-size:13.5px;">✨ VFX & 커스텀 설정 (PC·모바일 통합)</div>
+              <div class="vfx-ctrl-row">
+                <label for="vfx-enable-toggle">배경 VFX / 메시지 애니메이션</label>
+                <input type="checkbox" id="vfx-enable-toggle" checked onchange="toggleLinkerVfx(this.checked)" />
+              </div>
+              <div class="vfx-ctrl-row">
+                <label for="vfx-blur-range">글래스 블러 (<span id="vfx-blur-label">16px</span>)</label>
+                <input type="range" id="vfx-blur-range" min="0" max="32" value="16" oninput="setLinkerBlur(this.value)" />
+              </div>
+              <div class="vfx-ctrl-row">
+                <label for="vfx-radius-range">말풍선 둥글기 (<span id="vfx-radius-label">12px</span>)</label>
+                <input type="range" id="vfx-radius-range" min="4" max="24" value="12" oninput="setLinkerRadius(this.value)" />
+              </div>
+              <div class="vfx-ctrl-row">
+                <label for="vfx-font-range">글자 크기 (<span id="vfx-font-label">13.5px</span>)</label>
+                <input type="range" id="vfx-font-range" min="12" max="19" step="0.5" value="13.5" oninput="setLinkerFontSize(this.value)" />
+              </div>
+            </div>
+
+            <div class="setting-row"><div><div style="font-weight:500;">차단 목록 관리</div><div style="font-size:12px; color:var(--text-muted);" id="blocked-count-text">차단한 유저 0명</div></div><button class="btn-sub" onclick="clearBlockedUsers()">전체 해제</button></div>
+            <div class="setting-row"><div><div style="font-weight:500;">계정</div><div style="font-size:12px; color:var(--text-muted);">현재 기기에서 로그아웃합니다.</div></div><button class="btn-danger" onclick="doLogout()">로그아웃</button></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 새 채팅방 모달 (시크릿 룸 자동 삭제 + 비밀번호) -->
+  <div id="create-room-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('create-room-modal')">
+    <div class="modal-card">
+      <div style="font-size:16px; font-weight:700; margin-bottom:4px;">새 채팅방 만들기</div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">시크릿 룸(시간 뒤 자동 삭제)과 비공개 비밀번호를 선택할 수 있습니다.</div>
+      <div class="input-group"><label>방 이름</label><input type="text" id="modal-new-room" class="inline-input" placeholder="예: 게임방, 수다방"></div>
+      <div class="input-group">
+        <label>시크릿 룸 타이머 (선택)</label>
+        <select id="modal-room-expire" class="inline-select">
+          <option value="0">일반 채팅방 (영구 유지)</option>
+          <option value="1">⏳ 1시간 뒤 자동 삭제 (시크릿 룸)</option>
+          <option value="6">⏳ 6시간 뒤 자동 삭제 (시크릿 룸)</option>
+          <option value="24">⏳ 24시간 뒤 자동 삭제 (시크릿 룸)</option>
+          <option value="72">⏳ 72시간 뒤 자동 삭제 (시크릿 룸)</option>
+        </select>
+      </div>
+      <div class="input-group"><label>비공개 방 비밀번호 (선택)</label><input type="password" id="modal-room-pw" class="inline-input" placeholder="비워두면 공개 방"></div>
+      <div style="display:flex; gap:8px; margin-top:16px; justify-content:flex-end;">
+        <button class="btn-sub" onclick="closeModal('create-room-modal')">취소</button>
+        <button class="btn-primary" style="width:auto; margin:0; padding:0 18px;" onclick="createRoomFromModal()">만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 채팅방 알림 설정 모달 -->
+  <div id="notif-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('notif-modal')">
+    <div class="modal-card">
+      <div style="font-size:16px; font-weight:700; margin-bottom:4px;">채팅방 알림 설정</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;" id="notif-room-label">현재 채팅방</div>
+      <div class="input-group">
+        <label>알림 모드</label>
+        <select id="notif-mode-select" class="inline-select" onchange="toggleQuietHoursUI()">
+          <option value="all">모두 켜기</option>
+          <option value="mention">멘션(@나)만 알림</option>
+          <option value="mute">전부 끄기</option>
+          <option value="schedule">특정 시간에만 끄기</option>
+        </select>
+      </div>
+      <div id="quiet-hours-box" style="display:none; gap:8px; margin-bottom:12px;">
+        <div style="flex:1;"><label style="font-size:11px;color:var(--text-muted);">시작</label><input type="time" id="quiet-start" class="inline-input" value="23:00"></div>
+        <div style="flex:1;"><label style="font-size:11px;color:var(--text-muted);">종료</label><input type="time" id="quiet-end" class="inline-input" value="07:00"></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn-sub" onclick="closeModal('notif-modal')">취소</button>
+        <button class="btn-primary" style="width:auto; margin:0; padding:0 18px;" onclick="saveRoomNotifSettings()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 신고 모달 -->
+  <div id="report-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('report-modal')">
+    <div class="modal-card">
+      <div style="font-size:16px; font-weight:700; color:#f87171; margin-bottom:4px;">신고 접수</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;" id="report-target-label">대상: 앱/버그 신고</div>
+      <div class="input-group">
+        <label>신고 사유</label>
+        <select id="report-reason" class="inline-select">
+          <option value="스팸/도배">스팸/도배</option>
+          <option value="욕설/괴롭힘">욕설/괴롭힘</option>
+          <option value="부적절한 콘텐츠">부적절한 콘텐츠</option>
+          <option value="사칭/보안 문제">사칭/보안 문제</option>
+          <option value="기타/버그 제보">기타/버그 제보</option>
+        </select>
+      </div>
+      <div class="input-group"><label>상세 내용</label><input type="text" id="report-detail" class="inline-input" placeholder="상황을 간단히 적어주세요."></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn-sub" onclick="closeModal('report-modal')">취소</button>
+        <button class="btn-danger" style="background:rgba(239,68,68,0.18);" onclick="submitReport()">신고 보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCcKmjuX-NpvGSrH5eMuBbeYA-sxIWFwbw",
+      authDomain: "linker-763cb.firebaseapp.com",
+      projectId: "linker-763cb",
+      storageBucket: "linker-763cb.firebasestorage.app",
+      messagingSenderId: "352485161581",
+      appId: "1:352485161581:web:15a0da8b992d411a401d64",
+      measurementId: "G-TJRTRZJ9TB"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const ADMIN_EMAILS = ['admin@linker.app'];
+
+    function isMobileUI() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    }
+    function applyResponsiveMode() {
+      document.body.classList.toggle('is-mobile', isMobileUI());
+      const activeBtn = document.querySelector('.rail-btn.active');
+      if (activeBtn) requestAnimationFrame(() => moveRailIndicator(activeBtn));
+    }
+    applyResponsiveMode();
+    window.addEventListener('resize', applyResponsiveMode);
+
+    /* ===== 테마 & 퍼스널 컬러 ===== */
+    function setAppTheme(theme) {
+      // PC & 모바일 모두 테마 적용
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('linker_theme', theme);
+      const sel = document.getElementById('app-theme-select');
+      if (sel) sel.value = theme;
+    }
+    function setPersonalColor(hex) {
+      document.documentElement.style.setProperty('--brand', hex);
+      document.documentElement.style.setProperty('--brand-glow', hex + '36');
+      localStorage.setItem('linker_personal_color', hex);
+      document.querySelectorAll('#personal-color-swatches .swatch').forEach(s => s.classList.toggle('active', s.dataset.color === hex));
+    }
+    setPersonalColor(localStorage.getItem('linker_personal_color') || '#9b72e5');
+    setAppTheme(localStorage.getItem('linker_theme') || 'dark');
+
+    /* ===== 로그인 자동 복원 (로그인 저장) ===== */
+    let currentUser = null, myProfile = {}, myStatus = 'online', myStatusMessage = '';
+    let currentRoomId = null, currentRoomData = null, currentRoomMembers = [], memberProfileMap = {};
+    let myFriends = [], myRoomsCache = [];
+    let currentTab = 'home', profileMode = 'card', replyTarget = null, reportTargetText = '앱/버그 신고';
+    let lastMessagesCache = [], roomUnreadMap = {}, lastReadMap = JSON.parse(localStorage.getItem('linker_last_read') || '{}');
+    let blockedUids = JSON.parse(localStorage.getItem('linker_blocked') || '[]');
+    let roomNotifPrefs = JSON.parse(localStorage.getItem('linker_room_notifs') || '{}');
+    let unsubRooms = null, unsubFriends = null, unsubMessages = null, unsubRoomInfo = null, unsubTyping = null, typingTimer = null;
+    let emailCheckedValue = '', nicknameCheckedValue = '', lastScreenshotSentAt = 0;
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user && user.emailVerified && !currentUser) {
+        currentUser = user;
+        const uDoc = await db.collection('users').doc(user.uid).get();
+        myProfile = uDoc.exists ? uDoc.data() : {};
+        myProfile.email = user.email;
+        myStatus = myProfile.status || 'online';
+        myStatusMessage = myProfile.statusMessage || '';
+        enterAppShell();
+      }
+    });
+
+    /* ===== 스크린샷 감지 (시크릿 룸 전용) ===== */
+    async function triggerScreenshotAlert() {
+      if (!currentRoomId || !currentRoomData || !currentRoomData.expiresAt || !currentUser) return;
+      if (Date.now() - lastScreenshotSentAt < 2500) return;
+      lastScreenshotSentAt = Date.now();
+
+      const flash = document.getElementById('screenshot-flash');
+      if (flash) { flash.classList.remove('flash'); void flash.offsetWidth; flash.classList.add('flash'); }
+
+      const name = currentUser.displayName || currentUser.email.split('@')[0];
+      await db.collection('rooms').doc(currentRoomId).collection('messages').add({
+        isSystem: true,
+        text: `📸 ${name}님이 스크린샷을 찍었습니다.`,
+        uid: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => {});
+    }
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'PrintScreen') triggerScreenshotAlert();
+    });
+    window.addEventListener('keydown', (e) => {
+      const macShot = e.metaKey && e.shiftKey && ['3','4','5'].includes(e.key);
+      const winSnip = e.metaKey && e.shiftKey && (e.key === 's' || e.key === 'S');
+      if (macShot || winSnip) triggerScreenshotAlert();
+    });
+
+    function showToast(msg) {
+      let el = document.getElementById('toast-msg');
+      if (!el) { el = document.createElement('div'); el.id = 'toast-msg'; document.body.appendChild(el); }
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+    window.alert = showToast;
+
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function toggleStatusIsland(e) { e.stopPropagation(); document.getElementById('status-island').classList.toggle('expanded'); }
+    document.addEventListener('click', (e) => {
+      const island = document.getElementById('status-island');
+      if (island && !e.target.closest('#status-island')) island.classList.remove('expanded');
+    });
+
+    const STATUS_META = {
+      online: { label: '온라인', color: '#22c55e' },
+      away: { label: '자리 비움', color: '#f59e0b' },
+      dnd: { label: '방해 금지', color: '#ef4444' },
+      offline: { label: '오프라인', color: '#71717a' }
+    };
+
+    function isAdminUser(data) {
+      return data && (data.role === 'admin' || data.isAdmin === true || ADMIN_EMAILS.includes((data.email || '').toLowerCase()));
+    }
+    function renderUserBadges(uid, data = {}) {
+      let html = '';
+      if (isAdminUser(data)) html += '<span class="badge badge-admin">ADMIN</span>';
+      if (currentRoomData && currentRoomData.ownerId === uid) html += '<span class="badge badge-owner">👑 방장</span>';
+      if (data.badges && Array.isArray(data.badges)) {
+        if (data.badges.includes('mod')) html += '<span class="badge badge-mod">MOD</span>';
+        if (data.badges.includes('verified')) html += '<span class="badge badge-verified">✓ 인증</span>';
+      }
+      return html;
+    }
+    function getNickColorClass(data = {}) {
+      if (isAdminUser(data)) return 'name-admin';
+      const map = { neon: 'name-neon', gold: 'name-gold', mint: 'name-mint', rose: 'name-rose' };
+      return map[data.nickColor] || '';
+    }
+
+    function updateMsgRailUI(isFriendsView) {
+      document.getElementById('rail-msg-label').textContent = isFriendsView ? '메시지' : (currentTab === 'messages' ? '친구' : '메시지');
+      document.getElementById('rail-msg-icon').innerHTML = (!isFriendsView && currentTab === 'messages')
+        ? '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'
+        : '<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>';
+    }
+    function handleMsgClick() {
+      if (currentTab === 'messages') switchTab('friends');
+      else switchTab('messages');
+    }
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const target = tabName === 'friends' ? 'messages' : tabName;
+      let activeBtn = null;
+      document.querySelectorAll('.rail-btn').forEach(btn => {
+        const isA = btn.dataset.tab === target;
+        btn.classList.toggle('active', isA);
+        if (isA) activeBtn = btn;
+      });
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + tabName));
+      updateMsgRailUI(tabName === 'friends');
+      requestAnimationFrame(() => moveRailIndicator(activeBtn));
+      if (tabName === 'search') loadRecommendedFriends();
+    }
+    function moveRailIndicator(btn) {
+      const rail = document.getElementById('nav-rail'), ind = document.getElementById('rail-indicator');
+      if (!rail || !ind || !btn) return;
+      const r = rail.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      ind.style.transform = document.body.classList.contains('is-mobile') ? `translate3d(${b.left - r.left}px,0,0)` : `translate3d(0,${b.top - r.top}px,0)`;
+    }
+
+    /* ===== WebRTC 음성 통화 ===== */
+    let pc = null, localStream = null, isMuted = false, unsubCall = null, unsubCandidates = null;
+    const rtcConfig = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+    async function startOrJoinVoiceCall() {
+      if (!currentRoomId) return showToast('먼저 채팅방을 선택하세요.');
+      if (pc) return showToast('이미 통화 중입니다.');
+      try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { return showToast('마이크 권한을 허용해야 통화할 수 있습니다.'); }
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.ontrack = (e) => { document.getElementById('remote-audio').srcObject = e.streams[0]; };
+      const callRef = db.collection('rooms').doc(currentRoomId).collection('call').doc('active');
+      const offerCandidates = callRef.collection('offerCandidates'), answerCandidates = callRef.collection('answerCandidates');
+      const snap = await callRef.get();
+      if (!snap.exists || !snap.data().offer) {
+        pc.onicecandidate = (e) => { if (e.candidate) offerCandidates.add(e.candidate.toJSON()); };
+        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+        await callRef.set({ offer: { sdp: offer.sdp, type: offer.type }, hostUid: currentUser.uid, startedAt: Date.now() });
+        unsubCall = callRef.onSnapshot((d) => {
+          const data = d.data();
+          if (pc && !pc.currentRemoteDescription && data && data.answer) {
+            pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            document.getElementById('call-status-text').textContent = '통화 연결됨';
+          }
+        });
+        unsubCandidates = answerCandidates.onSnapshot((s) => s.docChanges().forEach(c => { if (c.type === 'added' && pc) pc.addIceCandidate(new RTCIceCandidate(c.doc.data())); }));
+        document.getElementById('call-status-text').textContent = '상대방 대기 중...';
+      } else {
+        pc.onicecandidate = (e) => { if (e.candidate) answerCandidates.add(e.candidate.toJSON()); };
+        await pc.setRemoteDescription(new RTCSessionDescription(snap.data().offer));
+        const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+        await callRef.update({ answer: { type: answer.type, sdp: answer.sdp } });
+        unsubCandidates = offerCandidates.onSnapshot((s) => s.docChanges().forEach(c => { if (c.type === 'added' && pc) pc.addIceCandidate(new RTCIceCandidate(c.doc.data())); }));
+        document.getElementById('call-status-text').textContent = '통화 연결됨';
+      }
+      document.getElementById('call-bar').classList.add('show');
+      document.getElementById('btn-start-call').classList.add('active-call');
+    }
+    function toggleMuteMic() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+      document.getElementById('btn-mute-mic').classList.toggle('danger', isMuted);
+      showToast(isMuted ? '마이크 음소거됨' : '마이크 켜짐');
+    }
+    async function endVoiceCall() {
+      if (unsubCall) { unsubCall(); unsubCall = null; }
+      if (unsubCandidates) { unsubCandidates(); unsubCandidates = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      if (pc) { pc.close(); pc = null; }
+      if (currentRoomId) await db.collection('rooms').doc(currentRoomId).collection('call').doc('active').delete().catch(() => {});
+      isMuted = false;
+      document.getElementById('call-bar').classList.remove('show');
+      document.getElementById('btn-start-call').classList.remove('active-call');
+      document.getElementById('btn-mute-mic').classList.remove('danger');
+    }
+
+    function escapeHtml(t) { return String(t || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
+    function formatMessageBody(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/(https?:\/\/[^\s]+)/g, '<a class="auto-link" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+      safe = safe.replace(/@([가-힣a-zA-Z0-9_]+)/g, '<span class="mention-tag">@$1</span>');
+      return safe;
+    }
+    function buildLinkPreview(text) {
+      const m = (text || '').match(/(https?:\/\/[^\s]+)/);
+      if (!m) return '';
+      try {
+        const u = new URL(m[1]);
+        return `<div class="link-preview-card"><div style="font-weight:600;color:var(--text-primary);">${escapeHtml(u.hostname)}</div><div style="color:var(--text-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(m[1])}</div></div>`;
+      } catch { return ''; }
+    }
+    function showForm(id) { ['login-form','register-form','find-pw-form'].forEach(f => document.getElementById(f).style.display = f === id ? 'block' : 'none'); }
+
+    /* ===== 신고 기능 ===== */
+    function openReportModal(target) {
+      reportTargetText = target || '앱/버그 신고';
+      document.getElementById('report-target-label').textContent = `대상: ${reportTargetText}`;
+      document.getElementById('report-detail').value = '';
+      openModal('report-modal');
+    }
+    async function submitReport() {
+      const reason = document.getElementById('report-reason').value;
+      const detail = document.getElementById('report-detail').value.trim();
+      try {
+        await db.collection('reports').add({
+          reporterUid: currentUser ? currentUser.uid : 'anon',
+          reporterName: currentUser ? (currentUser.displayName || currentUser.email) : '익명',
+          target: reportTargetText, reason, detail, roomId: currentRoomId || null,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        closeModal('report-modal');
+        showToast('신고가 정상적으로 접수되었습니다.');
+      } catch (e) { showToast('신고 전송 실패: ' + e.message); }
+    }
+
+    /* ===== 채팅방 알림 설정 ===== */
+    function openNotifSettingsModal() {
+      if (!currentRoomId) return showToast('채팅방을 먼저 선택하세요.');
+      const pref = roomNotifPrefs[currentRoomId] || { mode: 'all', start: '23:00', end: '07:00' };
+      document.getElementById('notif-room-label').textContent = `대상: ${currentRoomData ? currentRoomData.name : '현재 채팅방'}`;
+      document.getElementById('notif-mode-select').value = pref.mode;
+      document.getElementById('quiet-start').value = pref.start || '23:00';
+      document.getElementById('quiet-end').value = pref.end || '07:00';
+      toggleQuietHoursUI();
+      openModal('notif-modal');
+    }
+    function toggleQuietHoursUI() {
+      document.getElementById('quiet-hours-box').style.display = document.getElementById('notif-mode-select').value === 'schedule' ? 'flex' : 'none';
+    }
+    function saveRoomNotifSettings() {
+      if (!currentRoomId) return;
+      roomNotifPrefs[currentRoomId] = {
+        mode: document.getElementById('notif-mode-select').value,
+        start: document.getElementById('quiet-start').value,
+        end: document.getElementById('quiet-end').value
+      };
+      localStorage.setItem('linker_room_notifs', JSON.stringify(roomNotifPrefs));
+      closeModal('notif-modal');
+      showToast('알림 설정을 저장했습니다.');
+    }
+
+    /* ===== 프로필 & 꾸미기 ===== */
+    function updateMyStatusUI() {
+      const m = STATUS_META[myStatus] || STATUS_META.online;
+      document.documentElement.style.setProperty('--my-status-color', m.color);
+      document.getElementById('my-status-dot').className = `status-dot ${myStatus}`;
+      document.getElementById('my-status-label').textContent = m.label;
+      document.getElementById('my-status-msg-preview').textContent = myStatusMessage ? `· ${myStatusMessage}` : '· 한 줄 소개 설정';
+      document.querySelectorAll('.status-option').forEach(b => b.classList.toggle('active', b.dataset.status === myStatus));
+      document.getElementById('dc-status-bio').textContent = myStatusMessage || '상태 메시지 없음';
+    }
+    async function setMyStatus(s) { myStatus = s; updateMyStatusUI(); if (currentUser) await db.collection('users').doc(currentUser.uid).update({ status: s }); }
+    async function saveMyStatusMessage() {
+      myStatusMessage = document.getElementById('my-status-input').value.trim().slice(0, 60);
+      updateMyStatusUI(); document.getElementById('status-island').classList.remove('expanded');
+      if (currentUser) await db.collection('users').doc(currentUser.uid).update({ statusMessage: myStatusMessage });
+      showToast('상태 메시지를 저장했습니다.');
+    }
+    async function saveProfileBio() {
+      myStatusMessage = document.getElementById('profile-edit-bio').value.trim().slice(0, 60);
+      updateMyStatusUI();
+      if (currentUser) await db.collection('users').doc(currentUser.uid).update({ statusMessage: myStatusMessage });
+      showToast('한 줄 소개를 저장했습니다.');
+    }
+    function setProfileMode(m) {
+      profileMode = m;
+      document.getElementById('profile-card-view').style.display = m === 'menu' ? 'none' : 'block';
+      document.getElementById('profile-menu-view').style.display = m === 'menu' ? 'block' : 'none';
+      document.getElementById('profile-mode-badge').textContent = m === 'menu' ? '≡' : '✎';
+    }
+    function handleProfileClick() { if (currentTab !== 'profile') { setProfileMode('card'); switchTab('profile'); } else setProfileMode(profileMode === 'card' ? 'menu' : 'card'); }
+    function uploadProfileImage(event, type) {
+      const file = event.target.files[0]; if (!file || !currentUser) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        const field = type === 'avatar' ? 'photoURL' : 'bannerURL';
+        await db.collection('users').doc(currentUser.uid).update({ [field]: dataUrl });
+        myProfile[field] = dataUrl; syncProfileUI(); showToast('이미지가 적용되었습니다.');
+      };
+      reader.readAsDataURL(file);
+    }
+    async function resetProfileImage(type) {
+      if (!currentUser) return;
+      const field = type === 'avatar' ? 'photoURL' : 'bannerURL';
+      await db.collection('users').doc(currentUser.uid).update({ [field]: '' });
+      myProfile[field] = ''; syncProfileUI(); showToast('기본으로 복원되었습니다.');
+    }
+    async function setBannerPreset(grad) {
+      if (!currentUser) return;
+      await db.collection('users').doc(currentUser.uid).update({ bannerURL: grad });
+      myProfile.bannerURL = grad; syncProfileUI(); showToast('배너 그라데이션이 적용되었습니다.');
+    }
+    async function saveProfileTheme() {
+      if (!currentUser) return;
+      const nickColor = document.getElementById('profile-nick-color').value;
+      const bubbleTheme = document.getElementById('profile-bubble-theme').value;
+      myProfile.nickColor = nickColor; myProfile.bubbleTheme = bubbleTheme;
+      await db.collection('users').doc(currentUser.uid).update({ nickColor, bubbleTheme });
+      syncProfileUI(); showToast('프로필 테마를 저장했습니다.');
+    }
+
+    function syncProfileUI() {
+      if (!currentUser) return;
+      const name = currentUser.displayName || currentUser.email.split('@')[0];
+      const railAv = document.getElementById('rail-avatar'), dcAv = document.getElementById('dc-avatar-text');
+      if (myProfile.photoURL) {
+        railAv.style.backgroundImage = `url('${myProfile.photoURL}')`; railAv.textContent = '';
+        dcAv.style.backgroundImage = `url('${myProfile.photoURL}')`; dcAv.textContent = '';
+      } else {
+        railAv.style.backgroundImage = 'none'; railAv.textContent = name.charAt(0).toUpperCase();
+        dcAv.style.backgroundImage = 'none'; dcAv.textContent = name.charAt(0).toUpperCase();
+      }
+      const bannerEl = document.getElementById('dc-banner-preview');
+      if (myProfile.bannerURL) {
+        bannerEl.style.background = myProfile.bannerURL.startsWith('data:') ? `url('${myProfile.bannerURL}') center/cover` : myProfile.bannerURL;
+      }
+      document.getElementById('dc-display-name').innerHTML = `<span class="${getNickColorClass(myProfile)}">${escapeHtml(name)}</span>${renderUserBadges(currentUser.uid, myProfile)}`;
+      document.getElementById('dc-email').textContent = currentUser.email;
+      document.getElementById('profile-edit-nick').value = name;
+      document.getElementById('profile-edit-bio').value = myStatusMessage;
+      document.getElementById('profile-nick-color').value = myProfile.nickColor || 'default';
+      document.getElementById('profile-bubble-theme').value = myProfile.bubbleTheme || 'default';
+      document.getElementById('profile-uid-short').textContent = currentUser.uid.slice(0, 8) + '...';
+      document.getElementById('home-greeting').textContent = `안녕하세요, ${name}님`;
+      document.getElementById('my-status-input').value = myStatusMessage;
+      document.getElementById('blocked-count-text').textContent = `차단한 유저 ${blockedUids.length}명`;
+      updateMyStatusUI();
+    }
+    function copyUid() { navigator.clipboard.writeText(currentUser.uid); showToast('UID가 복사되었습니다.'); }
+    function clearBlockedUsers() { blockedUids = []; localStorage.setItem('linker_blocked', '[]'); syncProfileUI(); showToast('차단을 모두 해제했습니다.'); }
+
+    /* ===== 인증 ===== */
+    function resetCheck(t) { if (t === 'email') { emailCheckedValue = ''; document.getElementById('email-check-msg').textContent = ''; } else { nicknameCheckedValue = ''; document.getElementById('nickname-check-msg').textContent = ''; } }
+    async function checkEmailDup() {
+      const e = document.getElementById('reg-email').value.trim().toLowerCase(), el = document.getElementById('email-check-msg');
+      if (!e.includes('@')) { el.className = 'check-msg check-err'; el.textContent = '올바른 이메일을 입력하세요.'; return; }
+      const s = await db.collection('users').where('email', '==', e).get();
+      emailCheckedValue = s.empty ? e : ''; el.className = s.empty ? 'check-msg check-ok' : 'check-msg check-err'; el.textContent = s.empty ? '사용 가능합니다.' : '이미 등록된 이메일입니다.';
+    }
+    async function checkNicknameDup() {
+      const n = document.getElementById('reg-nickname').value.trim(), el = document.getElementById('nickname-check-msg');
+      if (n.length < 2) { el.className = 'check-msg check-err'; el.textContent = '2자 이상 입력하세요.'; return; }
+      const s = await db.collection('users').where('nickname', '==', n).get();
+      nicknameCheckedValue = s.empty ? n : ''; el.className = s.empty ? 'check-msg check-ok' : 'check-msg check-err'; el.textContent = s.empty ? '사용 가능합니다.' : '이미 사용 중입니다.';
+    }
+    async function completeRegister() {
+      const e = document.getElementById('reg-email').value.trim().toLowerCase(), n = document.getElementById('reg-nickname').value.trim();
+      const pw = document.getElementById('reg-pw').value, pwc = document.getElementById('reg-pw-confirm').value;
+      if (emailCheckedValue !== e || nicknameCheckedValue !== n) return showToast('중복 확인을 완료해 주세요.');
+      if (pw.length < 6 || pw !== pwc) return showToast('비밀번호를 확인해 주세요.');
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(e, pw);
+        await cred.user.updateProfile({ displayName: n });
+        await db.collection('users').doc(cred.user.uid).set({ uid: cred.user.uid, email: e, nickname: n, friends: [], status: 'online', statusMessage: '', role: ADMIN_EMAILS.includes(e) ? 'admin' : 'user', badges: [], nickColor: 'default', bubbleTheme: 'default', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        await cred.user.sendEmailVerification(); await auth.signOut();
+        showToast('가입 완료! 이메일 인증 후 로그인하세요.'); showForm('login-form');
+      } catch (err) { showToast('가입 실패: ' + err.message); }
+    }
+    async function tryLogin() {
+      const e = document.getElementById('login-email').value.trim().toLowerCase(), pw = document.getElementById('login-pw').value;
+      const remember = document.getElementById('login-remember').checked;
+      try {
+        await auth.setPersistence(remember ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+        const cred = await auth.signInWithEmailAndPassword(e, pw);
+        if (!cred.user.emailVerified) { await auth.signOut(); return showToast('이메일 인증을 먼저 완료해 주세요.'); }
+        currentUser = cred.user;
+        myProfile = (await db.collection('users').doc(currentUser.uid).get()).data() || {};
+        myProfile.email = currentUser.email;
+        myStatus = myProfile.status || 'online'; myStatusMessage = myProfile.statusMessage || '';
+        enterAppShell();
+      } catch (err) { showToast('로그인 실패: ' + err.message); }
+    }
+    async function sendResetMail() {
+      const e = document.getElementById('find-email').value.trim();
+      if (!e) return showToast('이메일을 입력하세요.');
+      try { await auth.sendPasswordResetEmail(e); showToast('재설정 메일을 보냈습니다.'); showForm('login-form'); }
+      catch (err) { showToast('발송 실패: ' + err.message); }
+    }
+
+    /* ===== 앱 셸 & 실시간 데이터 ===== */
+    function enterAppShell() {
+      ['login-form','register-form','find-pw-form','welcome-title'].forEach(id => document.getElementById(id).style.display = 'none');
+      document.getElementById('main-container').classList.add('app-mode');
+      document.getElementById('app-shell').style.display = 'flex';
+      applyResponsiveMode(); syncProfileUI(); requestAnimationFrame(() => switchTab('home'));
+      setupDragDrop();
+
+      if (unsubRooms) unsubRooms();
+      unsubRooms = db.collection('rooms').where('members', 'array-contains', currentUser.uid).onSnapshot((snap) => {
+        const now = Date.now();
+        myRoomsCache = [];
+        snap.forEach(doc => {
+          const data = doc.data();
+          if (data.expiresAt && data.expiresAt <= now) {
+            db.collection('rooms').doc(doc.id).delete().catch(() => {});
+            return;
+          }
+          myRoomsCache.push({ id: doc.id, ...data });
+          if (doc.id !== currentRoomId && data.lastMessageAt && data.lastMessageAt > (lastReadMap[doc.id] || 0)) {
+            roomUnreadMap[doc.id] = (roomUnreadMap[doc.id] || 0) + 1;
+          }
+        });
+        document.getElementById('dc-stat-rooms').textContent = myRoomsCache.length;
+        renderRoomLists();
+      });
+
+      if (unsubFriends) unsubFriends();
+      unsubFriends = db.collection('users').doc(currentUser.uid).onSnapshot(async (doc) => {
+        const data = doc.data() || {}; myProfile = { ...myProfile, ...data };
+        myFriends = [];
+        const uids = data.friends || [];
+        document.getElementById('dc-stat-friends').textContent = uids.length;
+        for (const uid of uids) { const f = await db.collection('users').doc(uid).get(); if (f.exists) myFriends.push({ uid, ...f.data() }); }
+        renderFriendRequests(data.incomingRequests || []);
+        renderFriendsList(); renderInviteList();
+      });
+    }
+
+    function openCreateRoomModal() {
+      document.getElementById('modal-new-room').value = '';
+      document.getElementById('modal-room-pw').value = '';
+      document.getElementById('modal-room-expire').value = '0';
+      openModal('create-room-modal');
+    }
+    async function createRoomFromModal() {
+      const name = document.getElementById('modal-new-room').value.trim();
+      const expireHours = parseInt(document.getElementById('modal-room-expire').value, 10) || 0;
+      const password = document.getElementById('modal-room-pw').value.trim();
+      if (!name) return showToast('방 이름을 입력하세요.');
+      const payload = {
+        name: name.slice(0, 30), ownerId: currentUser.uid, members: [currentUser.uid], mutedUids: [],
+        readReceipts: { [currentUser.uid]: Date.now() },
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(), lastMessageAt: Date.now()
+      };
+      if (expireHours > 0) payload.expiresAt = Date.now() + expireHours * 3600 * 1000;
+      if (password) payload.password = password;
+      const ref = await db.collection('rooms').add(payload);
+      closeModal('create-room-modal');
+      openRoom(ref.id, name);
+    }
+
+    async function leaveCurrentRoom() {
+      if (!currentRoomId || !currentUser) return;
+      if (!confirm('정말 이 채팅방에서 나가시겠습니까?')) return;
+      const roomId = currentRoomId;
+      const name = currentUser.displayName || currentUser.email.split('@')[0];
+      if (pc) await endVoiceCall();
+      await db.collection('rooms').doc(roomId).collection('messages').add({
+        isSystem: true, text: `${name}님이 방을 나갔습니다.`, uid: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => {});
+      await db.collection('rooms').doc(roomId).update({
+        members: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      }).catch(() => {});
+      currentRoomId = null; currentRoomData = null;
+      document.getElementById('chat-pane').classList.remove('secret-mode');
+      document.getElementById('chat-active').style.display = 'none';
+      document.getElementById('chat-empty').style.display = 'flex';
+      showToast('채팅방에서 나갔습니다.');
+    }
+
+    function renderRoomLists() {
+      const h = document.getElementById('home-room-list'), d = document.getElementById('dm-room-list');
+      if (myRoomsCache.length === 0) {
+        h.innerHTML = '<div class="empty-hint">참여한 채팅방이 없습니다.</div>';
+        d.innerHTML = '<div class="empty-hint">채팅방이 없습니다.</div>'; return;
+      }
+      h.innerHTML = myRoomsCache.slice(0, 5).map(r => {
+        const unread = roomUnreadMap[r.id] || 0;
+        const icon = r.expiresAt ? '⏳ ' : (r.password ? '🔒 ' : '');
+        return `<div class="list-item"><div><div style="font-size:13.5px;font-weight:500;">${icon}# ${escapeHtml(r.name)} ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}</div><div style="font-size:11.5px;color:var(--text-muted);">멤버 ${r.members.length}명</div></div><button class="btn-sub" style="height:30px;padding:0 12px;" onclick="openRoom('${r.id}','${escapeHtml(r.name)}')">입장</button></div>`;
+      }).join('');
+      d.innerHTML = myRoomsCache.map(r => {
+        const unread = roomUnreadMap[r.id] || 0;
+        const icon = r.expiresAt ? '⏳ ' : (r.password ? '🔒 ' : '');
+        return `<div class="room-row ${r.id === currentRoomId ? 'active' : ''} ${r.expiresAt ? 'is-secret' : ''}" onclick="openRoom('${r.id}','${escapeHtml(r.name)}')">
+          <div><div class="r-name">${icon}# ${escapeHtml(r.name)}</div><div class="r-meta">멤버 ${r.members.length}명</div></div>
+          ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function openRoom(roomId, roomName) {
+      const cached = myRoomsCache.find(r => r.id === roomId);
+      if (cached && cached.password && cached.ownerId !== currentUser.uid) {
+        const inputPw = prompt(`'${roomName}' 방의 비밀번호를 입력하세요:`);
+        if (inputPw !== cached.password) return showToast('비밀번호가 일치하지 않습니다.');
+      }
+      if (currentRoomId && currentRoomId !== roomId && pc) endVoiceCall();
+      const prevLastRead = lastReadMap[roomId] || 0;
+      currentRoomId = roomId;
+      roomUnreadMap[roomId] = 0;
+      lastReadMap[roomId] = Date.now();
+      localStorage.setItem('linker_last_read', JSON.stringify(lastReadMap));
+
+      // 서버에 읽음 타임스탬프 저장 (인스타 단톡방 읽음 표시용)
+      db.collection('rooms').doc(roomId).update({ [`readReceipts.${currentUser.uid}`]: Date.now() }).catch(() => {});
+
+      switchTab('messages'); renderRoomLists();
+      document.getElementById('chat-empty').style.display = 'none';
+      document.getElementById('chat-active').style.display = 'flex';
+      document.getElementById('chat-room-title').textContent = `# ${roomName}`;
+
+      if (unsubRoomInfo) unsubRoomInfo();
+      unsubRoomInfo = db.collection('rooms').doc(roomId).onSnapshot(async (doc) => {
+        if (!doc.exists) { showToast('이 채팅방은 삭제되었습니다.'); currentRoomId = null; document.getElementById('chat-pane').classList.remove('secret-mode'); document.getElementById('chat-active').style.display = 'none'; document.getElementById('chat-empty').style.display = 'flex'; return; }
+        currentRoomData = doc.data();
+        currentRoomMembers = currentRoomData.members || [];
+        document.getElementById('chat-room-title').textContent = `# ${currentRoomData.name}`;
+        document.getElementById('chat-room-count').textContent = `${currentRoomMembers.length}명`;
+
+        const isSecret = Boolean(currentRoomData.expiresAt);
+        document.getElementById('chat-pane').classList.toggle('secret-mode', isSecret);
+        const expBadge = document.getElementById('chat-expire-badge');
+        if (isSecret) {
+          const mins = Math.max(0, Math.round((currentRoomData.expiresAt - Date.now()) / 60000));
+          expBadge.style.display = 'inline-flex';
+          expBadge.textContent = `⏳ 시크릿 룸 · ${mins > 60 ? Math.round(mins/60)+'시간' : mins+'분'} 남음`;
+        } else { expBadge.style.display = 'none'; }
+
+        const pinnedBar = document.getElementById('pinned-bar');
+        if (currentRoomData.pinnedMessage) {
+          pinnedBar.style.display = 'flex';
+          document.getElementById('pinned-text').textContent = `📌 ${currentRoomData.pinnedMessage.user}: ${currentRoomData.pinnedMessage.text}`;
+          document.getElementById('unpin-btn').style.display = currentRoomData.ownerId === currentUser.uid ? 'inline-block' : 'none';
+        } else { pinnedBar.style.display = 'none'; }
+
+        const mEl = document.getElementById('room-members'); mEl.innerHTML = '';
+        const isOwner = currentRoomData.ownerId === currentUser.uid;
+        for (const uid of currentRoomMembers) {
+          const uDoc = await db.collection('users').doc(uid).get();
+          const u = uDoc.exists ? uDoc.data() : { nickname: '알 수 없음', status: 'offline' };
+          memberProfileMap[uid] = u;
+          const modBtns = (isOwner && uid !== currentUser.uid) ? `
+            <span style="display:flex;gap:2px;">
+              <button class="msg-act-btn" title="채팅 금지" onclick="muteUser('${uid}')">🔇</button>
+              <button class="msg-act-btn" title="강퇴" style="color:#f87171;" onclick="kickUser('${uid}')">✕</button>
+            </span>` : '';
+          mEl.innerHTML += `<div class="member-row"><div class="member-left"><span class="status-dot ${u.status || 'online'}"></span><span class="${getNickColorClass(u)}">${escapeHtml(u.nickname)}</span>${renderUserBadges(uid, u)}</div>${modBtns}</div>`;
+        }
+        renderInviteList();
+        renderFilteredMessages(prevLastRead);
+      });
+
+      if (unsubTyping) unsubTyping();
+      unsubTyping = db.collection('rooms').doc(roomId).collection('typing').onSnapshot((snap) => {
+        const names = [];
+        snap.forEach(d => { if (d.id !== currentUser.uid && d.data().until > Date.now()) names.push(d.data().name); });
+        document.getElementById('typing-indicator').textContent = names.length ? `${names.join(', ')}님이 입력 중입니다...` : '';
+      });
+
+      if (unsubMessages) unsubMessages();
+      unsubMessages = db.collection('rooms').doc(roomId).collection('messages').orderBy('createdAt', 'asc').limitToLast(80).onSnapshot((snap) => {
+        lastMessagesCache = [];
+        snap.forEach(doc => lastMessagesCache.push({ id: doc.id, ...doc.data() }));
+        if (currentRoomId === roomId) {
+          db.collection('rooms').doc(roomId).update({ [`readReceipts.${currentUser.uid}`]: Date.now() }).catch(() => {});
+        }
+        renderFilteredMessages(prevLastRead);
+      });
+    }
+
+    function toggleSearchBar() {
+      const bar = document.getElementById('msg-search-bar');
+      const show = bar.style.display !== 'flex';
+      bar.style.display = show ? 'flex' : 'none';
+      if (!show) { document.getElementById('msg-search-input').value = ''; renderFilteredMessages(); }
+      else document.getElementById('msg-search-input').focus();
+    }
+
+    function renderFilteredMessages(prevLastRead = 0) {
+      const div = document.getElementById('messages'); div.innerHTML = '';
+      const q = (document.getElementById('msg-search-input').value || '').trim().toLowerCase();
+      const myName = currentUser.displayName || currentUser.email.split('@')[0];
+      const receipts = (currentRoomData && currentRoomData.readReceipts) || {};
+      let insertedDivider = false;
+
+      // 각 유저가 가장 마지막으로 읽은 메시지 ID 계산 (인스타 단톡방 스타일)
+      const lastReadByMsg = {};
+      if (!q && lastMessagesCache.length > 0) {
+        Object.entries(receipts).forEach(([uid, ts]) => {
+          if (uid === currentUser.uid) return;
+          let latestId = null;
+          lastMessagesCache.forEach(m => {
+            if (m.isSystem) return;
+            const mt = m.createdAt ? m.createdAt.toMillis() : 0;
+            if (mt && mt <= ts) latestId = m.id;
+          });
+          if (latestId) {
+            if (!lastReadByMsg[latestId]) lastReadByMsg[latestId] = [];
+            lastReadByMsg[latestId].push(uid);
+          }
+        });
+      }
+
+      lastMessagesCache.forEach((d) => {
+        if (d.isSystem) {
+          div.innerHTML += `<div class="sys-msg">${escapeHtml(d.text)}</div>`;
+          return;
+        }
+        if (blockedUids.includes(d.uid)) return;
+        if (q && !(d.text || '').toLowerCase().includes(q) && !(d.user || '').toLowerCase().includes(q)) return;
+        const msgTimeMs = d.createdAt ? d.createdAt.toMillis() : Date.now();
+        if (!q && !insertedDivider && prevLastRead > 0 && msgTimeMs > prevLastRead && d.uid !== currentUser.uid) {
+          div.innerHTML += `<div class="unread-divider">여기까지 읽었습니다</div>`;
+          insertedDivider = true;
+        }
+        const time = d.createdAt ? d.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        const isMentioned = (d.text || '').includes('@' + myName);
+        const bubbleClass = d.isAdmin ? 'bubble-admin' : (isMentioned ? 'bubble-mention' : (d.bubbleTheme === 'neon' ? 'bubble-neon' : (d.bubbleTheme === 'gold' ? 'bubble-gold' : '')));
+        const replyHtml = d.replyTo ? `<div class="msg-reply-quote">↩ ${escapeHtml(d.replyTo.user)}: ${escapeHtml(d.replyTo.text)}</div>` : '';
+        const imgHtml = d.imageData ? `<img class="msg-img" src="${d.imageData}" onclick="window.open('${d.imageData}','_blank')">` : '';
+        const reactions = d.reactions || {};
+        const reactHtml = Object.entries(reactions).filter(([, arr]) => arr.length > 0).map(([em, arr]) =>
+          `<span class="reaction-chip ${arr.includes(currentUser.uid) ? 'mine' : ''}" onclick="toggleReaction('${d.id}','${em}')">${em} ${arr.length}</span>`).join('');
+        const isOwner = currentRoomData && currentRoomData.ownerId === currentUser.uid;
+        const pinBtn = isOwner ? `<button class="msg-act-btn" onclick="pinMessage('${d.id}','${escapeHtml(d.user)}','${escapeHtml(d.text || '[파일]')}')">고정</button>` : '';
+        const delBtn = (d.uid === currentUser.uid || isOwner) ? `<button class="msg-act-btn" style="color:#f87171;" onclick="deleteMsg('${d.id}')">삭제</button>` : '';
+        const blockBtn = d.uid !== currentUser.uid ? `<button class="msg-act-btn" onclick="blockUser('${d.uid}','${escapeHtml(d.user)}')">차단</button>` : '';
+
+        const readers = lastReadByMsg[d.id] || [];
+        const readHtml = readers.length ? `<div class="read-by-row">읽음 ${readers.map(uid => {
+          const u = memberProfileMap[uid] || {};
+          const ch = (u.nickname || '?').charAt(0).toUpperCase();
+          return u.photoURL ? `<span class="read-av" style="background-image:url('${u.photoURL}')" title="${escapeHtml(u.nickname || '')}"></span>` : `<span class="read-av" title="${escapeHtml(u.nickname || '')}">${escapeHtml(ch)}</span>`;
+        }).join('')}</div>` : '';
+
+        div.innerHTML += `
+          <div class="msg ${bubbleClass}">
+            <div class="msg-actions">
+              <button class="msg-act-btn" onclick="toggleReaction('${d.id}','👍')">👍</button>
+              <button class="msg-act-btn" onclick="toggleReaction('${d.id}','❤️')">❤️</button>
+              <button class="msg-act-btn" onclick="setReply('${d.id}','${escapeHtml(d.user)}','${escapeHtml(d.text || '[이미지]')}')">답장</button>
+              ${pinBtn}
+              <button class="msg-act-btn" onclick="copyMsgText('${escapeHtml(d.text || '')}')">복사</button>
+              <button class="msg-act-btn" onclick="openReportModal('메시지: ${escapeHtml(d.user)}')">신고</button>
+              ${blockBtn}${delBtn}
+            </div>
+            ${replyHtml}
+            <strong class="${d.isAdmin ? 'name-admin' : (d.nickColor ? 'name-'+d.nickColor : '')}">${escapeHtml(d.user)}</strong>
+            ${d.isAdmin ? '<span class="badge badge-admin">ADMIN</span>' : ''}
+            ${currentRoomData && currentRoomData.ownerId === d.uid ? '<span class="badge badge-owner">👑 방장</span>' : ''}
+            <span class="time">${time}</span>
+            <div style="color:var(--text-secondary); margin-top:2px;">${formatMessageBody(d.text)}</div>
+            ${imgHtml}${buildLinkPreview(d.text)}
+            ${reactHtml ? `<div class="msg-reactions">${reactHtml}</div>` : ''}
+            ${readHtml}
+          </div>`;
+      });
+      div.scrollTop = div.scrollHeight;
+    }
+
+    /* ===== 방장 관리 도구 ===== */
+    async function kickUser(uid) {
+      if (!currentRoomId) return;
+      await db.collection('rooms').doc(currentRoomId).update({ members: firebase.firestore.FieldValue.arrayRemove(uid) });
+      showToast('유저를 강퇴했습니다.');
+    }
+    async function muteUser(uid) {
+      if (!currentRoomId) return;
+      await db.collection('rooms').doc(currentRoomId).update({ mutedUids: firebase.firestore.FieldValue.arrayUnion(uid) });
+      showToast('해당 유저의 채팅을 금지했습니다.');
+    }
+    function blockUser(uid, nick) {
+      if (!blockedUids.includes(uid)) { blockedUids.push(uid); localStorage.setItem('linker_blocked', JSON.stringify(blockedUids)); }
+      syncProfileUI(); renderFilteredMessages(); showToast(`${nick} 님을 차단했습니다.`);
+    }
+    async function pinMessage(id, user, text) {
+      if (!currentRoomId) return;
+      await db.collection('rooms').doc(currentRoomId).update({ pinnedMessage: { id, user, text } });
+      showToast('메시지를 상단에 고정했습니다.');
+    }
+    async function unpinMessage() {
+      if (!currentRoomId) return;
+      await db.collection('rooms').doc(currentRoomId).update({ pinnedMessage: firebase.firestore.FieldValue.delete() });
+    }
+
+    /* ===== 타이핑 표시 & 파일 드래그 앤 드롭 ===== */
+    function notifyTyping() {
+      if (!currentRoomId || !currentUser) return;
+      clearTimeout(typingTimer);
+      db.collection('rooms').doc(currentRoomId).collection('typing').doc(currentUser.uid).set({
+        name: currentUser.displayName || currentUser.email.split('@')[0], until: Date.now() + 3500
+      }).catch(() => {});
+      typingTimer = setTimeout(() => {
+        db.collection('rooms').doc(currentRoomId).collection('typing').doc(currentUser.uid).delete().catch(() => {});
+      }, 3000);
+    }
+    function setupDragDrop() {
+      const pane = document.getElementById('chat-pane');
+      if (!pane || pane._ddInit) return;
+      pane._ddInit = true;
+      ['dragenter','dragover'].forEach(ev => pane.addEventListener(ev, (e) => { e.preventDefault(); pane.classList.add('drag-over'); }));
+      ['dragleave','drop'].forEach(ev => pane.addEventListener(ev, (e) => { e.preventDefault(); pane.classList.remove('drag-over'); }));
+      pane.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) sendFileMessage(file);
+      });
+    }
+    function handleFileSelect(e) { const f = e.target.files[0]; if (f) sendFileMessage(f); e.target.value = ''; }
+    function sendFileMessage(file) {
+      if (!currentRoomId || !currentUser) return showToast('먼저 채팅방을 선택하세요.');
+      if (file.size > 2 * 1024 * 1024) return showToast('2MB 이하의 파일만 전송할 수 있습니다.');
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const isImg = file.type.startsWith('image/');
+        await db.collection('rooms').doc(currentRoomId).collection('messages').add({
+          user: currentUser.displayName || currentUser.email.split('@')[0], uid: currentUser.uid,
+          text: isImg ? '' : `[파일] ${file.name}`, imageData: isImg ? ev.target.result : '',
+          isAdmin: isAdminUser(myProfile), nickColor: myProfile.nickColor || 'default', bubbleTheme: myProfile.bubbleTheme || 'default',
+          reactions: {}, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await db.collection('rooms').doc(currentRoomId).update({ lastMessageAt: Date.now() }).catch(() => {});
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setReply(msgId, user, text) {
+      replyTarget = { id: msgId, user, text: text.slice(0, 40) };
+      document.getElementById('reply-bar').style.display = 'flex';
+      document.getElementById('reply-bar-text').textContent = `↩ ${user}: ${replyTarget.text}`;
+      document.getElementById('msg-input').focus();
+    }
+    function cancelReply() { replyTarget = null; document.getElementById('reply-bar').style.display = 'none'; }
+    function copyMsgText(text) { navigator.clipboard.writeText(text); showToast('메시지를 복사했습니다.'); }
+    async function deleteMsg(msgId) { if (currentRoomId) await db.collection('rooms').doc(currentRoomId).collection('messages').doc(msgId).delete(); }
+    async function toggleReaction(msgId, emoji) {
+      if (!currentRoomId || !currentUser) return;
+      const ref = db.collection('rooms').doc(currentRoomId).collection('messages').doc(msgId);
+      const doc = await ref.get(); if (!doc.exists) return;
+      const reactions = doc.data().reactions || {}, list = reactions[emoji] || [];
+      const next = list.includes(currentUser.uid) ? list.filter(u => u !== currentUser.uid) : [...list, currentUser.uid];
+      await ref.update({ [`reactions.${emoji}`]: next });
+    }
+
+    /* ===== 친구 요청 / 수락 / 삭제 / 차단 & 초대 ===== */
+    async function renderFriendRequests(reqUids) {
+      const card = document.getElementById('friend-requests-card');
+      const listEl = document.getElementById('friend-requests-list');
+      const countEl = document.getElementById('friend-req-count');
+      if (!card || !listEl || !countEl) return;
+      const filtered = (reqUids || []).filter(uid => !blockedUids.includes(uid));
+      if (filtered.length === 0) { card.style.display = 'none'; listEl.innerHTML = ''; countEl.textContent = '0'; return; }
+      card.style.display = 'block';
+      countEl.textContent = String(filtered.length);
+      let htmlRows = '';
+      for (const uid of filtered) {
+        const uDoc = await db.collection('users').doc(uid).get();
+        if (!uDoc.exists) continue;
+        const u = uDoc.data();
+        const nick = u.nickname || u.email || '알 수 없음';
+        htmlRows += `<div class="list-item">
+          <div class="member-left"><span class="status-dot ${u.status || 'online'}"></span><span class="${getNickColorClass(u)}" style="font-weight:600;">${escapeHtml(nick)}</span>${renderUserBadges(uid, u)}</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-primary" style="width:auto;height:28px;margin:0;padding:0 11px;font-size:11.5px;" onclick="acceptFriendRequest('${uid}','${escapeHtml(nick)}')">수락</button>
+            <button class="btn-sub" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="declineFriendRequest('${uid}','${escapeHtml(nick)}')">거절</button>
+          </div>
+        </div>`;
+      }
+      listEl.innerHTML = htmlRows || '<div class="empty-hint" style="padding:10px 0;">요청이 없습니다.</div>';
+    }
+
+    async function acceptFriendRequest(uid, nick) {
+      if (!currentUser) return;
+      await db.collection('users').doc(currentUser.uid).update({
+        friends: firebase.firestore.FieldValue.arrayUnion(uid),
+        incomingRequests: firebase.firestore.FieldValue.arrayRemove(uid)
+      });
+      await db.collection('users').doc(uid).update({
+        friends: firebase.firestore.FieldValue.arrayUnion(currentUser.uid),
+        outgoingRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      });
+      showToast(`${nick} 님과 친구가 되었습니다.`);
+    }
+
+    async function declineFriendRequest(uid, nick) {
+      if (!currentUser) return;
+      await db.collection('users').doc(currentUser.uid).update({
+        incomingRequests: firebase.firestore.FieldValue.arrayRemove(uid)
+      });
+      await db.collection('users').doc(uid).update({
+        outgoingRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      });
+      showToast(`${nick} 님의 친구 요청을 거절했습니다.`);
+    }
+
+    async function removeFriend(uid, nick) {
+      if (!currentUser) return;
+      if (!confirm(`${nick} 님을 친구 목록에서 삭제할까요?`)) return;
+      await db.collection('users').doc(currentUser.uid).update({
+        friends: firebase.firestore.FieldValue.arrayRemove(uid)
+      });
+      await db.collection('users').doc(uid).update({
+        friends: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      });
+      showToast(`${nick} 님을 친구에서 삭제했습니다.`);
+    }
+
+    async function blockFriend(uid, nick) {
+      if (!currentUser) return;
+      if (!confirm(`${nick} 님을 차단할까요? 친구 관계가 해제되고 메시지가 숨겨집니다.`)) return;
+      if (!blockedUids.includes(uid)) {
+        blockedUids.push(uid);
+        localStorage.setItem('linker_blocked', JSON.stringify(blockedUids));
+      }
+      await db.collection('users').doc(currentUser.uid).update({
+        friends: firebase.firestore.FieldValue.arrayRemove(uid),
+        incomingRequests: firebase.firestore.FieldValue.arrayRemove(uid)
+      }).catch(() => {});
+      await db.collection('users').doc(uid).update({
+        friends: firebase.firestore.FieldValue.arrayRemove(currentUser.uid),
+        outgoingRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      }).catch(() => {});
+      syncProfileUI();
+      renderFilteredMessages();
+      showToast(`${nick} 님을 차단했습니다.`);
+    }
+
+    function renderFriendsList() {
+      const c = document.getElementById('friends-list-container');
+      c.innerHTML = myFriends.length === 0 ? '<div class="empty-hint">추가된 친구가 없습니다.</div>' : myFriends.map(f => `
+        <div class="friend-card">
+          <div class="friend-info-left">
+            <div class="friend-av" style="${f.photoURL ? `background-image:url('${f.photoURL}')` : ''}">${f.photoURL ? '' : escapeHtml((f.nickname || 'U').charAt(0).toUpperCase())}<span class="av-status ${f.status || 'online'}"></span></div>
+            <div><div class="${getNickColorClass(f)}" style="font-size:13.5px; font-weight:600;">${escapeHtml(f.nickname)}${renderUserBadges(f.uid, f)}</div><div style="font-size:12px; color:var(--text-muted);">${escapeHtml(f.statusMessage || STATUS_META[f.status || 'online'].label)}</div></div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <button class="btn-primary" style="width:auto; height:32px; margin:0; padding:0 12px; font-size:12px;" onclick="openDirectMessage('${f.uid}','${escapeHtml(f.nickname)}')">DM</button>
+            <button class="btn-sub" style="height:32px; padding:0 9px; font-size:11.5px;" onclick="removeFriend('${f.uid}','${escapeHtml(f.nickname)}')">삭제</button>
+            <button class="btn-danger" style="height:32px; padding:0 9px; font-size:11.5px;" onclick="blockFriend('${f.uid}','${escapeHtml(f.nickname)}')">차단</button>
+          </div>
+        </div>`).join('');
+    }
+    async function openDirectMessage(uid, nick) {
+      const ex = myRoomsCache.find(r => r.isDM && r.members.includes(uid) && r.members.includes(currentUser.uid));
+      if (ex) return openRoom(ex.id, nick);
+      const ref = await db.collection('rooms').add({ name: `${nick}님과의 DM`, isDM: true, ownerId: currentUser.uid, members: [currentUser.uid, uid], readReceipts: { [currentUser.uid]: Date.now() }, createdAt: firebase.firestore.FieldValue.serverTimestamp(), lastMessageAt: Date.now() });
+      openRoom(ref.id, nick);
+    }
+    async function loadRecommendedFriends() {
+      const snap = await db.collection('users').limit(20).get(), ids = myFriends.map(f => f.uid), sentIds = myProfile.outgoingRequests || [], list = [];
+      snap.forEach(d => { if (d.id !== currentUser.uid && !ids.includes(d.id)) list.push({ uid: d.id, ...d.data() }); });
+      document.getElementById('recommended-friends').innerHTML = list.length === 0 ? '<div class="empty-hint">추천 친구 없음</div>' : list.map(u => `
+        <div class="list-item"><div class="member-left"><span class="status-dot ${u.status || 'online'}"></span><span class="${getNickColorClass(u)}">${escapeHtml(u.nickname || u.email)}</span>${renderUserBadges(u.uid, u)}</div>${sentIds.includes(u.uid) ? '<span style="font-size:11px;color:var(--brand);font-weight:600;">요청됨</span>' : `<button class="btn-sub" style="height:28px; padding:0 10px;" onclick="addFriendByUid('${u.uid}','${escapeHtml(u.nickname || u.email)}')">요청</button>`}</div>`).join('');
+    }
+    async function searchUsersLive() {
+      const q = document.getElementById('search-friend-input').value.trim(), el = document.getElementById('search-results');
+      if (!q) { el.innerHTML = ''; return; }
+      const snap = await db.collection('users').where('nickname', '==', q).get(), ids = myFriends.map(f => f.uid), sentIds = myProfile.outgoingRequests || [];
+      el.innerHTML = snap.empty ? '<div class="empty-hint" style="padding:12px 0;">일치하는 닉네임이 없습니다.</div>' : '';
+      snap.forEach(d => {
+        const u = d.data(), isMe = d.id === currentUser.uid, isF = ids.includes(d.id);
+        el.innerHTML += `<div class="list-item"><span class="${getNickColorClass(u)}">${escapeHtml(u.nickname)}${renderUserBadges(d.id, u)}</span>${isMe ? '<span style="font-size:11px;color:var(--text-muted)">나</span>' : isF ? '<span style="font-size:11px;color:var(--success)">친구</span>' : `${sentIds.includes(d.id) ? '<span style="font-size:11px;color:var(--brand);font-weight:600;">요청됨</span>' : `<button class="btn-sub" style="height:28px;padding:0 10px;" onclick="addFriendByUid('${d.id}','${escapeHtml(u.nickname)}')">요청</button>`}`}</div>`;
+      });
+    }
+    async function addFriendByUid(uid, nick) {
+      if (!currentUser) return;
+      if (blockedUids.includes(uid)) return showToast('차단한 유저에게는 요청할 수 없습니다.');
+      await db.collection('users').doc(currentUser.uid).update({ outgoingRequests: firebase.firestore.FieldValue.arrayUnion(uid) });
+      await db.collection('users').doc(uid).update({ incomingRequests: firebase.firestore.FieldValue.arrayUnion(currentUser.uid) });
+      showToast(`${nick} 님에게 친구 요청을 보냈습니다. 수락하면 친구가 됩니다.`);
+      loadRecommendedFriends(); searchUsersLive();
+    }
+    function renderInviteList() {
+      const el = document.getElementById('invite-friend-list'); if (!el) return;
+      const inv = myFriends.filter(f => !currentRoomMembers.includes(f.uid));
+      el.innerHTML = inv.length === 0 ? '<div style="color:var(--text-muted);font-size:12px;">초대할 친구 없음</div>' : inv.map(f => `<div class="invite-row"><span>${escapeHtml(f.nickname)}</span><button class="btn-sub" style="height:24px;padding:0 8px;font-size:11px;" onclick="inviteFriend('${f.uid}','${escapeHtml(f.nickname)}')">초대</button></div>`).join('');
+    }
+    async function inviteFriend(uid, nick) { if (currentRoomId) { await db.collection('rooms').doc(currentRoomId).update({ members: firebase.firestore.FieldValue.arrayUnion(uid) }); showToast(`${nick} 님을 초대했습니다.`); } }
+    async function updateNickname() {
+      const n = document.getElementById('profile-edit-nick').value.trim();
+      if (n.length < 2) return showToast('2자 이상 입력하세요.');
+      await currentUser.updateProfile({ displayName: n });
+      await db.collection('users').doc(currentUser.uid).update({ nickname: n });
+      syncProfileUI(); showToast('닉네임이 변경되었습니다.');
+    }
+
+    async function sendMsg() {
+      const inp = document.getElementById('msg-input'), text = inp.value.trim();
+      if (!currentUser || !currentRoomId || !text) return;
+      if (currentRoomData && (currentRoomData.mutedUids || []).includes(currentUser.uid)) {
+        return showToast('방장에 의해 채팅이 금지된 상태입니다.');
+      }
+      inp.value = '';
+      const payload = {
+        user: currentUser.displayName || currentUser.email.split('@')[0],
+        uid: currentUser.uid, text: text.slice(0, 1000),
+        isAdmin: isAdminUser(myProfile), nickColor: myProfile.nickColor || 'default', bubbleTheme: myProfile.bubbleTheme || 'default',
+        reactions: {}, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (replyTarget) { payload.replyTo = replyTarget; cancelReply(); }
+      await db.collection('rooms').doc(currentRoomId).collection('messages').add(payload);
+      await db.collection('rooms').doc(currentRoomId).update({ lastMessageAt: Date.now() }).catch(() => {});
+    }
+
+    async function doLogout() {
+      await endVoiceCall();
+      if (unsubRooms) unsubRooms(); if (unsubFriends) unsubFriends(); if (unsubMessages) unsubMessages(); if (unsubRoomInfo) unsubRoomInfo(); if (unsubTyping) unsubTyping();
+      await auth.signOut(); location.reload();
+    }
+  </script>
+
+  <script>
+    /* linKer 1.0.0: VFX & 커스텀 설정 (PC·모바일 통합) */
+    function loadLinkerVfx() {
+      try {
+        const s = JSON.parse(localStorage.getItem('linker_1_0_0_vfx') || '{}');
+        const vfxOn = s.vfx !== false;
+        document.body.classList.toggle('vfx-off', !vfxOn);
+        const cb = document.getElementById('vfx-enable-toggle');
+        if (cb) cb.checked = vfxOn;
+        if (s.blur !== undefined) setLinkerBlur(s.blur, true);
+        if (s.radius !== undefined) setLinkerRadius(s.radius, true);
+        if (s.fontSize !== undefined) setLinkerFontSize(s.fontSize, true);
+      } catch (e) {}
+    }
+    function saveLinkerVfx(patch) {
+      try {
+        const cur = JSON.parse(localStorage.getItem('linker_1_0_0_vfx') || '{}');
+        localStorage.setItem('linker_1_0_0_vfx', JSON.stringify({ ...cur, ...patch }));
+      } catch (e) {}
+    }
+    function toggleLinkerVfx(enabled) {
+      document.body.classList.toggle('vfx-off', !enabled);
+      saveLinkerVfx({ vfx: enabled });
+    }
+    function setLinkerBlur(val, skipSave) {
+      document.documentElement.style.setProperty('--glass-blur', val + 'px');
+      const el = document.getElementById('vfx-blur-label');
+      if (el) el.textContent = val + 'px';
+      const r = document.getElementById('vfx-blur-range');
+      if (r && r.value != val) r.value = val;
+      if (!skipSave) saveLinkerVfx({ blur: Number(val) });
+    }
+    function setLinkerRadius(val, skipSave) {
+      document.querySelectorAll('.msg').forEach(m => m.style.borderRadius = val + 'px');
+      const el = document.getElementById('vfx-radius-label');
+      if (el) el.textContent = val + 'px';
+      const r = document.getElementById('vfx-radius-range');
+      if (r && r.value != val) r.value = val;
+      if (!skipSave) saveLinkerVfx({ radius: Number(val) });
+    }
+    function setLinkerFontSize(val, skipSave) {
+      document.querySelectorAll('.msg').forEach(m => m.style.fontSize = val + 'px');
+      const el = document.getElementById('vfx-font-label');
+      if (el) el.textContent = val + 'px';
+      const r = document.getElementById('vfx-font-range');
+      if (r && r.value != val) r.value = val;
+      if (!skipSave) saveLinkerVfx({ fontSize: Number(val) });
+    }
+    window.addEventListener('DOMContentLoaded', loadLinkerVfx);
+  </script>
+
+
+  <script>
+    /* 화면 스와이프로 독(Dock) 탭 이동 */
+    (function setupDockSwipe() {
+      const DOCK_ORDER = ['search', 'home', 'messages', 'profile', 'settings'];
+      let startX = 0, startY = 0, tracking = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (['input', 'textarea', 'select', 'button', 'range'].includes(tag) || e.target.closest('#messages') || e.target.closest('#nav-rail') || e.target.closest('.modal-card')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!tracking || !currentUser) return;
+        tracking = false;
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+        const dx = endX - startX;
+        const dy = endY - startY;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        const cur = currentTab === 'friends' ? 'messages' : currentTab;
+        const idx = DOCK_ORDER.indexOf(cur);
+        if (idx === -1) return;
+        if (dx < 0 && idx < DOCK_ORDER.length - 1) switchTab(DOCK_ORDER[idx + 1]);
+        else if (dx > 0 && idx > 0) switchTab(DOCK_ORDER[idx - 1]);
+      }, { passive: true });
+    })();
+  </script>
+
+</body>
+</html>
